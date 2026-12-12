@@ -64,6 +64,7 @@ function header(req: Request, area: Area): SafeHtml {
         ${navLink(req, '/account/profile', 'nav.m.profile')}
         <li class="only-sm"><form method="post" action="/sign-out"><input type="hidden" name="_csrf" value="${req.ctx.csrf}"><button class="nav-button">${t('nav.signout')}</button></form></li>
       </ul></nav>` : html`<nav class="main-nav" aria-label="Main"><ul>
+        ${navLink(req, '/', 'nav.home')}
         ${navLink(req, '/plan', 'nav.plan')}
         ${navLink(req, '/how-to-claim', 'nav.claim')}
         ${navLink(req, '/help', 'nav.help', /^\/help/)}

@@ -543,3 +543,10 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
 .demo-box { background: var(--yellow-soft); border-color: var(--yellow); margin-top: 8px; }
 .demo-box .hint { margin: 12px 0 0; }
 .header-tools .btn-primary.btn-small { margin-left: 6px; }
+@media (min-width: 901px) and (max-width: 1180px) {
+  .site-header .logo-sub { display: none; }
+  .site-header .lang-link .full { display: none; }
+  .site-header .lang-link .short { display: inline; }
+  .main-nav a { padding: 0 9px; }
+  .main-nav ul { gap: 0; }
+}

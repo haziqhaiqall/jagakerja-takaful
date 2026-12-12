@@ -18,7 +18,7 @@ const D = {
   'nav.signout': ['Sign out', 'Log keluar'],
   'nav.menu': ['Menu', 'Menu'],
   'nav.myaccount': ['My account', 'Akaun saya'],
-  'nav.m.overview': ['Overview', 'Ringkasan'],
+  'nav.m.overview': ['Home', 'Utama'],
   'nav.m.coverage': ['Protection calendar', 'Kalendar perlindungan'],
   'nav.m.claims': ['Claims', 'Tuntutan'],
   'nav.m.payments': ['Contributions', 'Caruman'],
