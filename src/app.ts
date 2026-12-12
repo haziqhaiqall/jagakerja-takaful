@@ -89,7 +89,7 @@ export function createApp(): express.Express {
       return;
     }
     clearFailures(email);
-    const returnTo = req.ctx.data.returnTo;
+    const returnTo = (req.body as Record<string, string>).demo === '1' ? undefined : req.ctx.data.returnTo;
     signIn(req, res, u.id);
     res.redirect(returnTo && isLocalPath(returnTo) && !returnTo.startsWith('/staff') ? returnTo : '/account');
   });

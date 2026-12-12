@@ -2,6 +2,9 @@ import type { Request } from 'express';
 import { assetVersion } from '../assets.ts';
 import { html, raw } from '../html.ts';
 import { PLAN, YEARLY_TOTAL_SEN, rm } from '../plan.ts';
+import { isDemo } from '../config.ts';
+import type { Key } from '../i18n.ts';
+import { DEMO_MEMBER_PASSWORD, DEMO_STAFF_PASSWORD } from '../seed.ts';
 import { page } from './layout.ts';
 import { csrfField, errorSummary, input, splitStrip, type Errors } from './ui.ts';
 
@@ -162,7 +165,15 @@ export function signInPage(req: Request, o: { email?: string; errors?: Errors; s
       ${input({ name: 'password', label: t('auth.password'), type: 'password', autocomplete: 'current-password', error: errors.password, required: true })}
       <div class="actions"><button class="btn btn-primary">${t('auth.signin.btn')}</button></div>
     </form>
-    ${staff ? '' : html`<hr><p>${t('auth.no_account')} <a href="/join">${t('home.cta')}</a></p>`}
+    ${staff ? '' : html`<div class="panel signup-callout"><p><strong>${t('auth.new_here')}</strong></p>
+      <a class="btn btn-secondary" href="/join/account">${t('auth.signup_link')}</a></div>
+    <section class="howto" aria-labelledby="howto-in"><h2 id="howto-in">${t('auth.howto_in')}</h2>
+      <ol class="numbered">${[1, 2, 3, 4].map((n) => html`<li>${t(`auth.howto_in.${n}` as Key)}</li>`)}</ol></section>
+    ${isDemo() ? html`<section class="panel demo-box" aria-labelledby="demo-try"><h2 id="demo-try">${t('auth.demo_title')}</h2>
+      <p>${t('auth.demo_body', { email: 'siti@jagakerja.demo', password: DEMO_MEMBER_PASSWORD })}</p>
+      <form method="post" action="/sign-in">${csrfField(req)}<input type="hidden" name="demo" value="1"><input type="hidden" name="email" value="siti@jagakerja.demo"><input type="hidden" name="password" value="${DEMO_MEMBER_PASSWORD}">
+      <button class="btn btn-secondary">${t('auth.demo_btn')}</button></form>
+      <p class="hint">${t('auth.demo_more', { email: 'officer@jagakerja.demo', password: DEMO_STAFF_PASSWORD })} <a href="/staff/sign-in">${t('auth.staff_title')}</a></p></section>` : ''}`}
   </div>`;
   return page(req, { title: staff ? t('auth.staff_title') : t('auth.signin.title'), body, area: staff ? 'staff' : 'public' });
 }
@@ -180,8 +191,11 @@ export function signUpPage(req: Request, o: { values?: Record<string, string>; e
       ${input({ name: 'email', label: t('auth.email'), type: 'email', value: v.email, autocomplete: 'email', error: errors.email })}
       ${input({ name: 'password', label: t('auth.password'), hint: t('auth.password_hint'), type: 'password', autocomplete: 'new-password', error: errors.password })}
       ${input({ name: 'password2', label: t('auth.password_confirm'), type: 'password', autocomplete: 'new-password', error: errors.password2 })}
-      <div class="actions"><a class="btn btn-secondary" href="/join/result">${t('common.back')}</a><button class="btn btn-primary">${t('auth.signup.btn')}</button></div>
+      <div class="actions"><a class="btn btn-secondary" href="${req.ctx.data.eligibility ? '/join/result' : '/'}">${t('common.back')}</a><button class="btn btn-primary">${t('auth.signup.btn')}</button></div>
     </form>
+    ${isDemo() ? html`<p class="notice">${t('auth.demo_signup_note')}</p>` : ''}
+    <section class="howto" aria-labelledby="howto-up"><h2 id="howto-up">${t('auth.howto_up')}</h2>
+      <ol class="numbered">${[1, 2, 3, 4, 5].map((n) => html`<li>${t(`auth.howto_up.${n}` as Key)}</li>`)}</ol></section>
     <hr><p>${t('auth.have_account')} <a href="/sign-in?next=/join/parent">${t('nav.signin')}</a></p>
   </div>`;
   return page(req, { title: t('auth.signup.title'), body, area: 'flow', focusHeading: true, assist: true });

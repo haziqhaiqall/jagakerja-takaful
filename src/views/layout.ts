@@ -67,7 +67,7 @@ function header(req: Request, area: Area): SafeHtml {
         ${navLink(req, '/plan', 'nav.plan')}
         ${navLink(req, '/how-to-claim', 'nav.claim')}
         ${navLink(req, '/help', 'nav.help', /^\/help/)}
-        ${user?.role === 'member' ? html`<li class="only-sm"><a href="/account">${t('nav.myaccount')}</a></li><li class="only-sm"><form method="post" action="/sign-out"><input type="hidden" name="_csrf" value="${req.ctx.csrf}"><button class="nav-button">${t('nav.signout')}</button></form></li>` : user ? '' : html`<li class="only-sm"><a href="/sign-in">${t('nav.signin')}</a></li>`}
+        ${user?.role === 'member' ? html`<li class="only-sm"><a href="/account">${t('nav.myaccount')}</a></li><li class="only-sm"><form method="post" action="/sign-out"><input type="hidden" name="_csrf" value="${req.ctx.csrf}"><button class="nav-button">${t('nav.signout')}</button></form></li>` : user ? '' : html`<li class="only-sm"><a href="/join/account">${t('nav.signup')}</a></li><li class="only-sm"><a href="/sign-in">${t('nav.signin')}</a></li>`}
       </ul></nav>`}
     <div class="header-tools">
       ${langSwitch(req)}
@@ -76,7 +76,7 @@ function header(req: Request, area: Area): SafeHtml {
            ${memberNav ? '' : html`<a class="btn btn-small btn-secondary hide-sm" href="/account">${t('nav.myaccount')}</a>`}
            <form method="post" action="/sign-out" class="inline-form hide-sm"><input type="hidden" name="_csrf" value="${req.ctx.csrf}"><button class="btn btn-small btn-secondary">${t('nav.signout')}</button></form>`
         : user?.role === 'staff' ? html`<a class="btn btn-small btn-secondary" href="/staff">Staff</a>`
-        : html`<a class="btn btn-small btn-secondary hide-sm" href="/sign-in">${t('nav.signin')}</a>`}
+        : html`<a class="btn btn-small btn-secondary hide-sm" href="/sign-in">${t('nav.signin')}</a><a class="btn btn-small btn-primary hide-sm" href="/join/account">${t('nav.signup')}</a>`}
     </div>
   </div></header>`;
 }

@@ -536,3 +536,10 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
   .cert { box-shadow: none; outline: 0; }
 }
 .nowrap { white-space: nowrap; }
+.signup-callout { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.signup-callout p { margin: 0; }
+.howto { margin-top: 28px; }
+.howto h2, .demo-box h2 { font-size: 1.25rem; margin: 0 0 12px; }
+.demo-box { background: var(--yellow-soft); border-color: var(--yellow); margin-top: 8px; }
+.demo-box .hint { margin: 12px 0 0; }
+.header-tools .btn-primary.btn-small { margin-left: 6px; }
