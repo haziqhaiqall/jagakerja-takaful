@@ -1,0 +1,19 @@
+# Render blueprint: one free web service running the JagaKerja demonstration.
+# The free plan has no permanent disk, so the demo data is recreated (with today's dates) whenever the service restarts.
+services:
+  - type: web
+    name: jagakerja-takaful
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "26"
+      - key: APP_ENV
+        value: demo
+      - key: JK_SECURE_COOKIES
+        value: "1"
+      - key: JK_TRUST_PROXY
+        value: "1"

@@ -1,0 +1,154 @@
+import type { Request } from 'express';
+import { takeFlash } from '../auth.ts';
+import { html, raw, type SafeHtml } from '../html.ts';
+import type { Key } from '../i18n.ts';
+import { assetVersion } from '../assets.ts';
+
+export const LOGO = raw(`<svg viewBox="0 0 40 44" aria-hidden="true" focusable="false"><path d="M20 3 L36 8 V21 C36 31 29 37.5 20 41 C11 37.5 4 31 4 21 V8 L14 5" fill="none" stroke="#FFDA35" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="17" r="4.2" fill="#C92332"/><circle cx="25.5" cy="21.5" r="3" fill="#C92332"/><path d="M11 32 C11 26 14 23.5 17 23.5 C19.5 23.5 21 25 21.8 26.6 C22.6 25.6 23.8 25 25.5 25 C28.3 25 30 27.4 30 31" fill="none" stroke="#C92332" stroke-width="3.2" stroke-linecap="round"/></svg>`);
+
+const BELL = raw(`<svg class="icon-bell" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 19.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`);
+
+export type Area = 'public' | 'member' | 'staff' | 'flow' | 'bare';
+
+export type PageOpts = {
+  title: string;
+  body: SafeHtml;
+  area?: Area;
+  /** Move focus to the h1 after load (used when a step form moves to the next step). */
+  focusHeading?: boolean;
+  /** Show Help me understand / Read aloud tools (enrolment and claims). */
+  assist?: boolean;
+  description?: string;
+};
+
+function navLink(req: Request, href: string, key: Key, match?: RegExp): SafeHtml {
+  const current = match ? match.test(req.ctx.path) : req.ctx.path === href;
+  return html`<li><a href="${href}" ${current ? raw('aria-current="page"') : ''}>${req.ctx.t(key)}</a></li>`;
+}
+
+function langSwitch(req: Request): SafeHtml {
+  const t = req.ctx.t;
+  const other = req.ctx.lang === 'en' ? 'ms' : 'en';
+  return html`<a class="lang-link" href="/lang/${other}?next=${encodeURIComponent(req.originalUrl)}" lang="${other}" hreflang="${other}">
+    <span class="full">${t('lang.other')}</span><span class="short" aria-hidden="true">${t('lang.other_short')}</span></a>`;
+}
+
+function header(req: Request, area: Area): SafeHtml {
+  const { t, user, member } = req.ctx;
+  if (area === 'staff') {
+    return html`<header class="site-header" data-header><div class="wrap bar">
+      <a class="logo" href="/staff">${LOGO}<span>JagaKerja <span class="logo-sub">Staff workspace</span></span></a>
+      <details class="menu-toggle"><summary class="btn btn-small btn-yellow" data-menu-button>${t('nav.menu')}</summary></details>
+      <nav class="main-nav" aria-label="Staff"><ul>
+        ${navLink(req, '/staff', 'nav.m.claims', /^\/staff(\/claims.*)?$/)}
+        <li><a href="/staff/finance" ${req.ctx.path === '/staff/finance' ? raw('aria-current="page"') : ''}>Finance</a></li>
+        <li><a href="/staff/support" ${/^\/staff\/support/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Support inbox</a></li>
+        <li><a href="/staff/assistance" ${/^\/staff\/(assistance|slots)/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Community assistance</a></li>
+      </ul></nav>
+      <div class="header-tools">
+        ${user ? html`<span class="staff-who">${user.display_name}${user.staff_title ? html` · ${user.staff_title}` : ''}</span>
+          <form method="post" action="/sign-out" class="inline-form"><input type="hidden" name="_csrf" value="${req.ctx.csrf}"><button class="btn btn-small btn-yellow">${t('nav.signout')}</button></form>` : ''}
+      </div>
+    </div></header>`;
+  }
+  const memberNav = user?.role === 'member' && member && area !== 'flow';
+  return html`<header class="site-header ${user ? 'signed-in' : ''}" data-header><div class="wrap bar">
+    <a class="logo" href="${memberNav ? '/account' : '/'}">${LOGO}<span>JagaKerja<span class="logo-word"> Takaful</span><span class="logo-sub">${t('brand.tagline')}</span></span></a>
+    ${area !== 'bare' ? html`<details class="menu-toggle"><summary class="btn btn-small btn-secondary" data-menu-button>${t('nav.menu')}</summary></details>` : ''}
+    ${area === 'bare' ? '' : memberNav ? html`<nav class="main-nav" aria-label="${t('nav.myaccount')}"><ul>
+        ${navLink(req, '/account', 'nav.m.overview')}
+        ${navLink(req, '/account/claims', 'nav.m.claims', /^\/account\/(claims|hospital)/)}
+        ${navLink(req, '/account/payments', 'nav.m.payments', /^\/account\/(payments|pay|receipts)/)}
+        ${navLink(req, '/account/calendar', 'nav.m.coverage')}
+        ${navLink(req, '/help', 'nav.m.help', /^\/help/)}
+        ${navLink(req, '/account/profile', 'nav.m.profile')}
+        <li class="only-sm"><form method="post" action="/sign-out"><input type="hidden" name="_csrf" value="${req.ctx.csrf}"><button class="nav-button">${t('nav.signout')}</button></form></li>
+      </ul></nav>` : html`<nav class="main-nav" aria-label="Main"><ul>
+        ${navLink(req, '/plan', 'nav.plan')}
+        ${navLink(req, '/how-to-claim', 'nav.claim')}
+        ${navLink(req, '/help', 'nav.help', /^\/help/)}
+        ${user?.role === 'member' ? html`<li class="only-sm"><a href="/account">${t('nav.myaccount')}</a></li><li class="only-sm"><form method="post" action="/sign-out"><input type="hidden" name="_csrf" value="${req.ctx.csrf}"><button class="nav-button">${t('nav.signout')}</button></form></li>` : user ? '' : html`<li class="only-sm"><a href="/sign-in">${t('nav.signin')}</a></li>`}
+      </ul></nav>`}
+    <div class="header-tools">
+      ${langSwitch(req)}
+      ${user?.role === 'member'
+        ? html`${member ? html`<a class="lang-link" href="/account/notifications" aria-label="${t('nav.m.notifications')}${req.ctx.unread ? `, ${t('nav.m.notifications_count', { n: req.ctx.unread })}` : ''}">${BELL}${req.ctx.unread ? html`<span class="badge-count">${req.ctx.unread}</span>` : ''}</a>` : ''}
+           ${memberNav ? '' : html`<a class="btn btn-small btn-secondary hide-sm" href="/account">${t('nav.myaccount')}</a>`}
+           <form method="post" action="/sign-out" class="inline-form hide-sm"><input type="hidden" name="_csrf" value="${req.ctx.csrf}"><button class="btn btn-small btn-secondary">${t('nav.signout')}</button></form>`
+        : user?.role === 'staff' ? html`<a class="btn btn-small btn-secondary" href="/staff">Staff</a>`
+        : html`<a class="btn btn-small btn-secondary hide-sm" href="/sign-in">${t('nav.signin')}</a>`}
+    </div>
+  </div></header>`;
+}
+
+export function assistBar(req: Request): SafeHtml {
+  const { t, easy, csrf } = req.ctx;
+  return html`<div class="assist-bar no-print" data-assist>
+    <form method="post" action="/prefs/easy"><input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="next" value="${req.originalUrl}">
+      <input type="hidden" name="value" value="${easy ? '0' : '1'}">
+      <button class="btn btn-small ${easy ? 'btn-yellow' : 'btn-secondary'}" aria-pressed="${easy ? 'true' : 'false'}">${t('a11y.easy_on')}</button></form>
+    <button type="button" class="btn btn-small btn-secondary" data-tts-play hidden>▶ ${t('a11y.listen')}</button>
+    <button type="button" class="btn btn-small btn-secondary" data-tts-stop hidden>■ ${t('a11y.stop')}</button>
+    <span class="tts-fallback" data-tts-fallback hidden>${t('a11y.tts_unavailable')}</span>
+    ${easy ? html`<span class="easy-note">${t('a11y.easy_active')}</span>` : ''}
+  </div>`;
+}
+
+function footer(req: Request, area: Area): SafeHtml {
+  const { t, lowData, csrf } = req.ctx;
+  if (area === 'staff') return html`<footer class="site-footer"><div class="wrap"><p class="demo-note">${t('footer.demo')}</p></div></footer>`;
+  return html`<footer class="site-footer"><div class="wrap cols">
+    <div class="demo-note"><p><strong>JagaKerja Takaful</strong><br>${t('footer.about')}</p><p>${t('footer.demo')}</p></div>
+    <div>
+      <ul>
+        <li><a href="/plan">${t('nav.plan')}</a></li>
+        <li><a href="/how-to-claim">${t('nav.claim')}</a></li>
+        <li><a href="/help">${t('nav.help')}</a></li>
+        <li><a href="/staff/sign-in">${t('footer.staff')}</a></li>
+      </ul>
+      <form method="post" action="/prefs/low-data" style="margin-top:12px"><input type="hidden" name="_csrf" value="${csrf}">
+        <input type="hidden" name="next" value="${req.originalUrl}"><input type="hidden" name="value" value="${lowData ? '0' : '1'}">
+        <button class="link-button">${lowData ? t('footer.lowdata_off') : t('footer.lowdata_on')}</button></form>
+    </div>
+  </div></footer>`;
+}
+
+const JS_STRINGS: Key[] = [
+  'cf.saved', 'cf.saving', 'cf.waiting', 'cf.save_failed', 'cf.unsaved_fields', 'cf.saved_at', 'common.try_again', 'common.offline',
+  'up.uploading', 'up.saved', 'up.failed', 'up.too_big', 'up.bad_type', 'up.none', 'up.compressed', 'up.open', 'up.remove', 'up.preview',
+  'cf.hospital_name', 'cf.hospital_type', 'cf.admission', 'cf.discharge', 'cf.kind', 'cf.circumstances', 'cf.work_impact', 'cf.sec.decl', 'cf.child_label',
+];
+
+export function page(req: Request, o: PageOpts): string {
+  const { t, lang, lowData, easy } = req.ctx;
+  const area = o.area ?? 'public';
+  const flashes = takeFlash(req);
+  const strings: Record<string, string> = {};
+  for (const k of JS_STRINGS) strings[k] = t(k);
+  const bodyClass = [area === 'staff' ? 'staff' : '', lowData ? 'low-data' : '', easy ? 'easy-read' : ''].filter(Boolean).join(' ');
+  return '<!DOCTYPE html>' + html`<html lang="${lang === 'ms' ? 'ms' : 'en-MY'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${o.title} · JagaKerja Takaful</title>
+<meta name="description" content="${o.description ?? t('home.sub')}">
+<meta name="theme-color" content="#C92332">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-sans-3-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css?v=${assetVersion('css/site.css')}">
+<noscript><style>.main-nav{display:block!important}.menu-toggle{display:none!important}</style></noscript>
+</head>
+<body class="${bodyClass}" data-lang="${lang}" data-csrf="${req.ctx.csrf}" ${o.focusHeading ? raw('data-focus-heading') : ''}>
+<a class="skip" href="#main">${t('skip')}</a>
+${header(req, area)}
+<main id="main" tabindex="-1" data-readable>
+  ${flashes.length ? html`<div class="wrap" role="status">${flashes.map((f) => html`<div class="flash flash-${f.kind}">${f.text}</div>`)}</div>` : ''}
+  ${o.assist ? html`<div class="wrap">${assistBar(req)}</div>` : ''}
+  ${o.body}
+</main>
+${footer(req, area)}
+<script type="application/json" id="jk-strings">${raw(JSON.stringify(strings).replace(/</g, '\\u003c'))}</script>
+<script src="/js/app.js?v=${assetVersion('js/app.js')}" defer></script>
+</body></html>`.value;
+}

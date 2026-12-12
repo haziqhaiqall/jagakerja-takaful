@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 700" role="img" aria-labelledby="t">
+  <title id="t">A Malaysian mother in a teal tudung hugs her young daughter close. Both are smiling.</title>
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F1DDC2"/>
+      <stop offset="1" stop-color="#E4C7A3"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF6E6" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#FFF6E6" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="baju" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C95A49"/>
+      <stop offset="1" stop-color="#A94436"/>
+    </linearGradient>
+    <linearGradient id="kid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F6C93B"/>
+      <stop offset="1" stop-color="#E5B021"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="700" fill="url(#wall)"/>
+  <!-- window light -->
+  <path d="M360 0 H600 V380 L470 700 H300 Z" fill="url(#light)"/>
+  <!-- louvred window (horizontal glass slats) -->
+  <g stroke="#D9BE98" stroke-width="5" opacity=".6" fill="none">
+    <rect x="380" y="34" width="150" height="200" rx="6"/>
+    <path d="M384 66 H526 M384 98 H526 M384 130 H526 M384 162 H526 M384 194 H526"/>
+  </g>
+  <!-- plant -->
+  <g>
+    <path d="M58 700 L72 560 H132 L146 700 Z" fill="#B9774E"/>
+    <path d="M100 560 C60 500 40 440 60 380 C90 430 104 490 100 560 Z" fill="#5F7F4E"/>
+    <path d="M104 560 C120 480 160 430 210 420 C190 480 150 530 104 560 Z" fill="#6F915A"/>
+    <path d="M98 560 C70 520 20 500 0 505 V545 C30 540 70 548 98 560 Z" fill="#577546"/>
+  </g>
+
+  <!-- mother: body -->
+  <path d="M40 700 C48 585 120 515 238 500 C350 508 430 566 452 700 Z" fill="url(#baju)"/>
+  <!-- tudung drape -->
+  <path d="M136 270 C132 168 190 118 258 118 C330 118 382 170 378 268 C376 338 394 420 432 470 C392 528 326 550 254 547 C178 544 116 512 92 476 C128 424 140 344 136 270 Z" fill="#2E6B66"/>
+  <path d="M120 470 C170 500 220 512 256 512 C300 512 350 500 410 470 C380 520 322 548 254 547 C180 545 130 515 120 470 Z" fill="#245854"/>
+  <!-- neck shadow inside tudung -->
+  <ellipse cx="256" cy="385" rx="62" ry="40" fill="#245854"/>
+  <!-- face -->
+  <path d="M184 282 C184 218 216 184 257 184 C300 184 330 218 330 282 C330 344 298 386 257 386 C216 386 184 344 184 282 Z" fill="#B47C57"/>
+  <!-- tudung inner band -->
+  <path d="M176 290 C170 206 210 160 257 160 C306 160 344 206 338 290 C334 236 304 200 257 200 C210 200 182 236 176 290 Z" fill="#265D59"/>
+  <path d="M198 206 C222 190 290 188 318 206" stroke="#3C847E" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>
+  <!-- eyes (smiling, closed) -->
+  <path d="M212 280 q15 -13 30 0" stroke="#33241D" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+  <path d="M272 280 q15 -13 30 0" stroke="#33241D" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+  <path d="M210 262 q16 -8 32 -2" stroke="#4A3328" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M272 260 q16 -6 32 2" stroke="#4A3328" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- nose and smile -->
+  <path d="M257 292 q-7 20 5 24" stroke="#8D5B3D" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M228 332 q29 26 58 0" stroke="#7B3027" stroke-width="5.5" fill="#8E3A2E" stroke-linecap="round"/>
+  <path d="M236 336 q21 12 42 0" fill="#F4EDE6"/>
+  <circle cx="208" cy="314" r="13" fill="#CE6E55" opacity=".42"/>
+  <circle cx="306" cy="314" r="13" fill="#CE6E55" opacity=".42"/>
+
+  <!-- daughter: body -->
+  <path d="M262 700 C268 590 322 540 398 532 C478 540 540 600 556 700 Z" fill="url(#kid)"/>
+  <path d="M352 540 C370 566 428 568 446 540" stroke="#C9951A" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- daughter: hair back and bunches -->
+  <circle cx="318" cy="388" r="34" fill="#1E1714"/>
+  <circle cx="478" cy="388" r="34" fill="#1E1714"/>
+  <circle cx="330" cy="362" r="10" fill="#C92332"/>
+  <circle cx="466" cy="362" r="10" fill="#C92332"/>
+  <path d="M326 420 C322 350 356 314 398 314 C442 314 474 350 470 420 Z" fill="#1E1714"/>
+  <!-- face -->
+  <ellipse cx="398" cy="430" rx="66" ry="74" fill="#C38D64"/>
+  <!-- fringe -->
+  <path d="M332 412 C336 360 362 336 398 336 C436 336 462 360 464 412 C450 384 430 372 412 378 C400 368 380 366 366 376 C352 384 340 398 332 412 Z" fill="#1E1714"/>
+  <!-- eyes -->
+  <ellipse cx="374" cy="432" rx="7" ry="8.5" fill="#241914"/>
+  <ellipse cx="424" cy="432" rx="7" ry="8.5" fill="#241914"/>
+  <circle cx="376" cy="429" r="2.4" fill="#fff"/>
+  <circle cx="426" cy="429" r="2.4" fill="#fff"/>
+  <path d="M398 446 q-4 10 3 13" stroke="#99623F" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M376 470 q22 20 44 0" stroke="#7E3328" stroke-width="5" fill="#8E3A2E" stroke-linecap="round"/>
+  <path d="M383 473 q15 8 30 0" fill="#F4EDE6"/>
+  <circle cx="356" cy="460" r="11" fill="#D97A5E" opacity=".45"/>
+  <circle cx="442" cy="460" r="11" fill="#D97A5E" opacity=".45"/>
+
+  <!-- mother's arm wrapping round the daughter -->
+  <path d="M150 560 C210 610 300 612 380 588 C420 576 452 566 474 560 L486 600 C460 612 424 628 384 640 C296 664 196 652 120 600 Z" fill="#B54C3D"/>
+  <!-- mother's hand on daughter's shoulder -->
+  <path d="M468 548 C486 534 516 534 530 548 C540 560 534 574 520 580 C508 586 488 590 474 586 C462 580 458 560 468 548 Z" fill="#B47C57"/>
+  <path d="M492 548 C500 544 512 546 518 552" stroke="#8D5B3D" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M488 562 C498 558 512 560 520 566" stroke="#8D5B3D" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- daughter's hand holding mother's arm -->
+  <path d="M322 600 C334 586 358 588 366 602 C372 614 364 628 350 632 C336 636 320 630 316 618 C314 610 316 604 322 600 Z" fill="#C38D64"/>
+  <path d="M334 602 v14 M346 600 v16" stroke="#99623F" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" role="img" aria-labelledby="t">
+  <title id="t">A father in a delivery rider's jacket sits beside his son's hospital bed, holding his hand. A drip stand stands by the bed and morning light comes through the window.</title>
+  <defs>
+    <linearGradient id="room" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E7EEF0"/>
+      <stop offset="1" stop-color="#D6E1E4"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="560" fill="url(#room)"/>
+  <!-- window with light -->
+  <rect x="470" y="50" width="250" height="190" fill="#FFF6DF" stroke="#B9C7CC" stroke-width="8"/>
+  <path d="M595 50 V240 M470 145 H720" stroke="#B9C7CC" stroke-width="6"/>
+  <path d="M470 240 L420 560 H760 L720 240 Z" fill="#FFF6DF" opacity=".45"/>
+  <!-- curtain rail and curtain -->
+  <rect x="20" y="30" width="420" height="8" fill="#9DB0B6"/>
+  <path d="M30 38 C40 150 30 300 40 430 H120 C110 300 124 150 110 38 Z" fill="#8FB9B3"/>
+  <path d="M62 38 C70 150 64 300 72 430" stroke="#7DA7A1" stroke-width="5" fill="none"/>
+  <!-- floor -->
+  <rect x="0" y="440" width="800" height="120" fill="#C9D3D6"/>
+
+  <!-- drip stand -->
+  <g stroke="#6F7B80" stroke-width="5" fill="none">
+    <path d="M640 120 V440"/><path d="M610 440 H670"/><path d="M620 120 H660"/>
+  </g>
+  <path d="M626 124 H654 V182 C654 194 626 194 626 182 Z" fill="#DCEFF5" stroke="#6F7B80" stroke-width="3"/>
+  <path d="M640 192 C640 250 600 270 560 300" stroke="#9BB7C0" stroke-width="3" fill="none"/>
+
+  <!-- bed -->
+  <g>
+    <rect x="300" y="290" width="400" height="22" rx="6" fill="#EEF2F3" stroke="#9DB0B6" stroke-width="4"/>
+    <rect x="300" y="312" width="400" height="70" fill="#7FA6C9"/>
+    <path d="M300 312 C380 300 520 300 700 316 V382 H300 Z" fill="#8DB3D4"/>
+    <rect x="690" y="220" width="20" height="200" rx="6" fill="#9DB0B6"/>
+    <rect x="296" y="250" width="16" height="170" rx="6" fill="#9DB0B6"/>
+    <path d="M316 382 V440 M684 382 V440" stroke="#9DB0B6" stroke-width="10"/>
+    <!-- pillow -->
+    <path d="M590 262 C620 250 680 252 690 270 C696 290 680 306 650 308 C612 310 586 300 582 284 C580 274 582 266 590 262 Z" fill="#FFFFFF" stroke="#D3DCDF" stroke-width="3"/>
+    <!-- child resting -->
+    <path d="M610 270 C610 246 626 232 646 232 C668 232 682 248 682 270 C682 292 668 306 646 306 C626 306 610 292 610 270 Z" fill="#C38D64"/>
+    <path d="M610 262 C612 238 628 226 648 226 C670 226 684 240 684 262 C676 246 662 240 648 242 C632 242 618 250 610 262 Z" fill="#1E1714"/>
+    <path d="M628 274 q8 5 16 0 M654 274 q8 5 16 0" stroke="#33241D" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M638 292 q10 6 20 0" stroke="#7E3328" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <!-- child's arm on top of the blanket, reaching to dad -->
+    <path d="M590 318 C540 322 500 326 470 334 L474 350 C506 344 548 340 594 338 Z" fill="#F3D27A"/>
+    <path d="M560 330 h10" stroke="#fff" stroke-width="6"/>
+  </g>
+
+  <!-- father on a chair -->
+  <g>
+    <!-- chair -->
+    <path d="M170 330 H310 V350 H170 Z" fill="#8A7E78"/>
+    <path d="M180 350 V440 M300 350 V440" stroke="#6C625D" stroke-width="10"/>
+    <rect x="160" y="210" width="20" height="140" rx="6" fill="#8A7E78"/>
+    <!-- legs -->
+    <path d="M200 330 C240 326 300 330 340 336 L344 360 C320 372 312 400 314 440 H286 C282 404 286 382 296 366 C262 364 228 362 200 360 Z" fill="#33404D"/>
+    <path d="M280 440 H332 V456 H276 Z" fill="#272226"/>
+    <!-- torso: green delivery jacket -->
+    <path d="M186 214 C206 196 266 194 290 212 C304 250 306 300 300 340 H190 C180 300 178 250 186 214 Z" fill="#2E8B57"/>
+    <path d="M238 210 V336" stroke="#22704A" stroke-width="4"/>
+    <rect x="248" y="236" width="34" height="14" rx="3" fill="#FFDA35"/>
+    <!-- head -->
+    <path d="M206 158 C206 128 222 112 244 112 C268 112 282 130 282 158 C282 186 266 204 244 204 C222 204 206 186 206 158 Z" fill="#A86F4C"/>
+    <path d="M204 150 C204 118 222 102 246 102 C272 102 286 120 284 148 C276 130 262 124 246 126 C228 126 214 134 204 150 Z" fill="#1E1714"/>
+    <path d="M220 180 C230 196 260 196 270 180 C268 198 256 208 244 208 C232 208 222 198 220 180 Z" fill="#2B201B" opacity=".75"/>
+    <path d="M228 156 q8 4 14 0 M252 156 q8 4 14 0" stroke="#2A1D17" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M236 180 q8 -3 16 0" stroke="#5A2A22" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <!-- arm reaching to the child's hand -->
+    <path d="M280 228 C330 250 400 300 450 330 L440 350 C392 326 320 286 270 262 Z" fill="#2E8B57"/>
+    <!-- hands together -->
+    <path d="M440 330 C452 318 476 320 482 334 C488 348 478 360 462 362 C448 364 436 356 434 346 C432 340 434 334 440 330 Z" fill="#A86F4C"/>
+    <path d="M470 334 C478 330 488 334 490 340 C492 348 486 354 478 354" fill="#C38D64"/>
+  </g>
+
+  <!-- rider helmet on the floor -->
+  <path d="M60 456 C60 420 84 400 112 400 C142 400 162 420 162 452 V462 H60 Z" fill="#FFDA35" stroke="#272226" stroke-width="3"/>
+  <path d="M112 428 H162 V448 H112 Z" fill="#272226" opacity=".85"/>
+</svg>
