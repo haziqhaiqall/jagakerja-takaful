@@ -57,6 +57,22 @@ The first start creates the demo accounts and claims automatically.
 | `JK_UPLOADS` | `storage/uploads` | Where uploaded documents are kept. These are private and are never served publicly. |
 | `JK_SECURE_COOKIES` | off | Set to `1` when served over HTTPS. |
 
+### Put it online (Render, free plan)
+
+The repository contains `render.yaml`, so Render can set everything up:
+
+1. Push this folder to a GitHub repository.
+2. On render.com, sign up with GitHub, then choose **New → Blueprint**.
+3. Pick the repository and click **Apply**.
+
+After a few minutes the site is live at an address like `https://jagakerja-takaful.onrender.com`.
+
+On the free plan:
+
+- The site sleeps after about 15 minutes without visitors. The next visit takes about a minute to wake it.
+- **Every restart recreates the demo data with today's dates**, so it is a clean demo each time, but anything typed in is lost.
+- Everyone with the link can use the demo sign-ins below, including staff. Visitors must only upload the fictional sample note.
+
 ## 2. Demo sign-ins
 
 | Who | Email | Password | What they show |
