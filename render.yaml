@@ -1,10 +1,12 @@
-# Render blueprint: one free web service running the JagaKerja demonstration.
-# The free plan has no permanent disk: set DATABASE_URL (a free Neon Postgres connection string) so data survives restarts.
+# Render blueprint: one free web service running the JagaKerja demonstration, plus a free
+# Render Postgres database that keeps its data across restarts. Render fills in DATABASE_URL itself.
+# Note: Render's free Postgres expires 30 days after it is created unless it is upgraded.
 services:
   - type: web
     name: jagakerja-takaful
     runtime: node
     plan: free
+    region: oregon
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /healthz
@@ -18,4 +20,13 @@ services:
       - key: JK_TRUST_PROXY
         value: "1"
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: jagakerja-db
+          property: connectionString
+
+databases:
+  - name: jagakerja-db
+    plan: free
+    region: oregon
+    databaseName: jagakerja
+    user: jagakerja
