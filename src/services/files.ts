@@ -1,10 +1,10 @@
-// Private evidence storage. Files live in storage/uploads (never under public/), are named by a random id,
+// Private evidence storage. File bytes live in the database (table file_blobs, never under public/), are named by a random id,
 // and are only served through an authorised route that checks ownership or staff role.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config.ts';
-import { get, run } from '../db.ts';
+import { get, run, tx } from '../db.ts';
 import { nowISO } from '../dates.ts';
 import { fileId, sha256 } from '../ids.ts';
 import { PLAN } from '../plan.ts';
@@ -34,14 +34,15 @@ function cleanName(name: string): string {
   return base || 'document';
 }
 
-export function storeFile(memberId: number, buf: Buffer, originalName: string, mime: string): StoredFile {
-  fs.mkdirSync(config.uploadDir, { recursive: true });
-  const pid = fileId();
-  const storageName = `${pid}.bin`;
-  fs.writeFileSync(path.join(config.uploadDir, storageName), buf, { mode: 0o600 });
-  const r = run('INSERT INTO files (public_id, member_id, storage_name, original_name, mime, size_bytes, sha256, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    pid, memberId, storageName, cleanName(originalName), mime, buf.length, sha256(buf), nowISO());
-  return get<StoredFile>('SELECT * FROM files WHERE id = ?', r.lastInsertRowid)!;
+/** Saves the file's bytes in the database (table file_blobs), never in a public folder. */
+export function storeFile(memberId: number, buf: Buffer, originalName: string, mime: string, pid = fileId()): StoredFile {
+  const id = tx(() => {
+    const r = run('INSERT INTO files (public_id, member_id, storage_name, original_name, mime, size_bytes, sha256, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      pid, memberId, `db:${pid}`, cleanName(originalName), mime, buf.length, sha256(buf), nowISO());
+    run('INSERT INTO file_blobs (file_id, data) VALUES (?, ?)', r.lastInsertRowid, buf);
+    return r.lastInsertRowid;
+  });
+  return get<StoredFile>('SELECT * FROM files WHERE id = ?', id)!;
 }
 
 export function fileByPublicId(pid: string): StoredFile | undefined {
@@ -49,9 +50,13 @@ export function fileByPublicId(pid: string): StoredFile | undefined {
 }
 
 export function readStoredFile(f: StoredFile): Buffer {
-  return fs.readFileSync(path.join(config.uploadDir, path.basename(f.storage_name)));
+  const b = get<{ data: Uint8Array }>('SELECT data FROM file_blobs WHERE file_id = ?', f.id);
+  if (b) return Buffer.from(b.data);
+  return fs.readFileSync(path.join(config.uploadDir, path.basename(f.storage_name))); // files saved before version 002
 }
 
+/** Removes an older on-disk copy. Copies kept in the database are removed with their files row. */
 export function deleteStoredFile(storageName: string): void {
+  if (storageName.startsWith('db:')) return;
   try { fs.unlinkSync(path.join(config.uploadDir, path.basename(storageName))); } catch { /* already gone */ }
 }

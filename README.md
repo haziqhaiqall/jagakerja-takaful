@@ -54,7 +54,8 @@ The first start creates the demo accounts and claims automatically.
 | `PORT` | `3000` | Web port. |
 | `APP_ENV` | `demo` | Set to `production` to turn off demo accounts, sample-file downloads and the reset command. |
 | `JK_DB` | `storage/jagakerja.db` | Database file. |
-| `JK_UPLOADS` | `storage/uploads` | Where uploaded documents are kept. These are private and are never served publicly. |
+| `JK_UPLOADS` | `storage/uploads` | Only for documents uploaded by older versions. New uploads are stored inside the database. |
+| `DATABASE_URL` | not set | A Postgres connection string (for example a free Neon database). When set, the whole database, including uploaded documents, is saved there every few seconds and restored on start-up. |
 | `JK_SECURE_COOKIES` | off | Set to `1` when served over HTTPS. |
 
 ### Put it online (Render, free plan)
@@ -70,7 +71,9 @@ After a few minutes the site is live at an address like `https://jagakerja-takaf
 On the free plan:
 
 - The site sleeps after about 15 minutes without visitors. The next visit takes about a minute to wake it.
-- **Every restart recreates the demo data with today's dates**, so it is a clean demo each time, but anything typed in is lost.
+- Render's free disk is wiped on every restart, so set `DATABASE_URL` (Render → the service → **Environment**) to a free Neon Postgres connection string. With it, accounts, claims and uploaded documents survive restarts.
+- Without `DATABASE_URL`, every restart starts from empty demo data.
+- The demo accounts (`@jagakerja.demo`) are recreated once a day so their dates stay current. Accounts people create with other emails are kept.
 - Everyone with the link can use the demo sign-ins below, including staff. Visitors must only upload the fictional sample note.
 
 ## 2. Demo sign-ins
@@ -177,7 +180,7 @@ Shows the months covered, gaps and the 12-month benefit window.
   - Every form has a CSRF token and passwords are hashed with scrypt.
   - The Content Security Policy blocks inline scripts.
   - Uploads are checked by their real content (JPEG, PNG or PDF only, 8 MB maximum).
-  - Uploads are stored outside the public folder and served only to their owner and staff, with `no-store`.
+  - Uploads are stored inside the database (never in the public folder) and served only to their owner and staff, with `no-store`.
   - There is no offline cache (no service worker), so medical files and identity details are never cached for offline use.
 - **Font:** Source Sans 3, self-hosted from `public/fonts`.
 - **Illustrations:** original SVGs drawn for this project.

@@ -4,13 +4,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import PDFDocument from 'pdfkit';
-import { ROOT, config, isDemo } from './config.ts';
-import { all, run, tx } from './db.ts';
+import { ROOT, isDemo } from './config.ts';
+import { all, get, run, tx } from './db.ts';
 import { addDays, addMonthsClamped, malaysiaLocalToUTC, todayMY } from './dates.ts';
 import { hashPassword } from './auth.ts';
-import { code, sha256 } from './ids.ts';
+import { code } from './ids.ts';
 import { PLAN, periodFor, splitContribution } from './plan.ts';
-import { deleteStoredFile } from './services/files.ts';
+import { deleteStoredFile, storeFile } from './services/files.ts';
 
 export const DEMO_MEMBER_PASSWORD = 'JagaDemo2026';
 export const DEMO_STAFF_PASSWORD = 'JagaStaff2026';
@@ -64,11 +64,12 @@ export function sampleDischargeNote(o: { patient: string; birth: string; hospita
 }
 
 async function storeDemoFile(memberId: number, buf: Buffer, name: string): Promise<number> {
-  fs.mkdirSync(config.uploadDir, { recursive: true });
-  const pid = code(24).toLowerCase();
-  fs.writeFileSync(path.join(config.uploadDir, `${pid}.bin`), buf);
-  return run('INSERT INTO files (public_id, member_id, storage_name, original_name, mime, size_bytes, sha256, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    pid, memberId, `${pid}.bin`, name, 'application/pdf', buf.length, sha256(buf), new Date().toISOString()).lastInsertRowid;
+  return storeFile(memberId, buf, name, 'application/pdf', code(24).toLowerCase()).id;
+}
+
+/** The Malaysia date the demo accounts were last created, or null. */
+export function demoSeededOn(): string | null {
+  return get<{ value: string }>("SELECT value FROM app_meta WHERE key = 'demo_seeded_on'")?.value ?? null;
 }
 
 /** Timestamp at a Malaysia date and time. */
@@ -282,6 +283,7 @@ export async function resetDemo(today = todayMY()): Promise<{ members: number; c
     '',
   ].join('\n'));
 
+  run("INSERT INTO app_meta (key, value) VALUES ('demo_seeded_on', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", today);
   return { members: 5, claims, sampleFile };
 }
 

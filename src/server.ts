@@ -4,21 +4,33 @@ import { config, isDemo } from './config.ts';
 import { get } from './db.ts';
 import { pruneSessions } from './auth.ts';
 import { processDueReminders } from './services/notifications.ts';
-import { resetDemo } from './seed.ts';
+import { demoSeededOn, resetDemo } from './seed.ts';
+import { todayMY } from './dates.ts';
+import { restoreSavedCopy, saveNow, startSaving } from './persist.ts';
+
+// Online saving (DATABASE_URL): bring back the last saved copy before anything opens the database.
+const restored = await restoreSavedCopy();
+if (restored !== 'disabled') console.log(restored === 'restored' ? 'Saved data restored from the online database.' : 'Online database is empty: starting fresh.');
 
 const app = createApp();
 
-// First start in demo mode: create the demonstration data automatically.
-if (isDemo() && !get("SELECT id FROM users WHERE email = 'officer@jagakerja.demo'")) {
+// Demo accounts are recreated once a day so their dates stay current. Accounts people create themselves are kept.
+async function refreshDemoIfStale(): Promise<void> {
+  if (!isDemo()) return;
+  if (get("SELECT id FROM users WHERE email = 'officer@jagakerja.demo'") && demoSeededOn() === todayMY()) return;
   const r = await resetDemo();
-  console.log(`Demo data created (${r.members} members, ${r.claims} claims).`);
+  console.log(`Demo data created for ${todayMY()} (${r.members} members, ${r.claims} claims).`);
+  await saveNow();
 }
+await refreshDemoIfStale();
+startSaving();
 
 function runScheduler(): void {
   try {
     const r = processDueReminders();
     if (r.created) console.log(`Reminders: ${r.created} new reminder(s) for ${r.checked} member(s).`);
     pruneSessions();
+    refreshDemoIfStale().catch((e) => console.error('Demo refresh failed', e));
   } catch (e) {
     console.error('Reminder run failed', e);
   }

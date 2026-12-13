@@ -1,5 +1,5 @@
 # Render blueprint: one free web service running the JagaKerja demonstration.
-# The free plan has no permanent disk, so the demo data is recreated (with today's dates) whenever the service restarts.
+# The free plan has no permanent disk: set DATABASE_URL (a free Neon Postgres connection string) so data survives restarts.
 services:
   - type: web
     name: jagakerja-takaful
@@ -17,3 +17,5 @@ services:
         value: "1"
       - key: JK_TRUST_PROXY
         value: "1"
+      - key: DATABASE_URL
+        sync: false

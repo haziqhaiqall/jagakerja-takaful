@@ -291,4 +291,18 @@ CREATE TABLE audit_log (
 );
 `,
   },
+  {
+    // Uploaded documents are kept inside the database so that one saved copy of the database holds everything.
+    version: '002_file_blobs_and_meta',
+    sql: `
+CREATE TABLE file_blobs (
+  file_id INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
+  data BLOB NOT NULL
+);
+CREATE TABLE app_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+`,
+  },
 ];
