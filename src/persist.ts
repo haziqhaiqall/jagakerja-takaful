@@ -18,7 +18,17 @@ let pool: pg.Pool | null = null;
 let savedAtChanges = -1;
 let saving: Promise<void> | null = null;
 
-export const persistenceEnabled = () => !!process.env.DATABASE_URL;
+export const persistenceEnabled = () => !!process.env.DATABASE_URL?.trim();
+
+/**
+ * Accepts the plain address and also what is easy to paste by mistake: quotes, spaces,
+ * or the whole psql command (psql 'postgresql://...'). Never prints the value, which contains a password.
+ */
+export function connectionString(raw = process.env.DATABASE_URL ?? ''): string {
+  const m = raw.match(/postgres(?:ql)?:\/\/[^\s'"]+/);
+  if (!m) throw new Error('DATABASE_URL is set but does not contain a connection string starting with postgresql://. Copy the connection string from Neon and paste it again.');
+  return m[0];
+}
 
 function removeLocalFiles(): void {
   for (const suffix of ['', '-wal', '-shm', '.snapshot']) {
@@ -32,7 +42,7 @@ function removeLocalFiles(): void {
  */
 export async function restoreSavedCopy(): Promise<'restored' | 'none' | 'disabled'> {
   if (!persistenceEnabled()) return 'disabled';
-  pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2, connectionTimeoutMillis: 20000 });
+  pool = new pg.Pool({ connectionString: connectionString(), max: 2, connectionTimeoutMillis: 20000 });
   await pool.query('CREATE TABLE IF NOT EXISTS jagakerja_snapshot (id INTEGER PRIMARY KEY, data BYTEA NOT NULL, saved_at TIMESTAMPTZ NOT NULL DEFAULT now())');
   const r = await pool.query<{ data: Buffer }>('SELECT data FROM jagakerja_snapshot WHERE id = 1');
   fs.mkdirSync(path.dirname(config.dbPath), { recursive: true });
