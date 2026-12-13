@@ -37,8 +37,8 @@ export function connectionString(raw = process.env.DATABASE_URL ?? ''): string {
   } catch { /* reported below */ }
   const text = raw.trim();
   console.log(`DATABASE_URL check: ${text.length} characters, ${text.split(/\r?\n/).length} line(s), address starts at character ${raw.indexOf(cs)}; user "${user}", password ${pwLen} characters, server "${host}", database "${db}", options [${params.join(', ')}]`);
-  if (!host || !host.includes('.') || /^\.+$/.test(host) || /[…*]/.test(host)) {
-    throw new Error('DATABASE_URL does not contain a complete server name (it should look like ep-...neon.tech). Copy the whole connection string from Neon with its Copy button and paste it again.');
+  if (!host || /^\.+$/.test(host) || /[…*]/.test(host)) {
+    throw new Error('DATABASE_URL does not contain a complete server name . Copy the whole connection string with its Copy button and paste it again.');
   }
   return cs;
 }
