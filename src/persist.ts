@@ -27,7 +27,20 @@ export const persistenceEnabled = () => !!process.env.DATABASE_URL?.trim();
 export function connectionString(raw = process.env.DATABASE_URL ?? ''): string {
   const m = raw.match(/postgres(?:ql)?:\/\/[^\s'"]+/);
   if (!m) throw new Error('DATABASE_URL is set but does not contain a connection string starting with postgresql://. Copy the connection string from Neon and paste it again.');
-  return m[0];
+  const cs = m[0];
+  // Describe the address without the password, so a wrong paste can be spotted in the logs.
+  let host = '', db = '', user = '', pwLen = 0, params: string[] = [];
+  try {
+    const u = new URL(cs);
+    host = u.hostname; db = u.pathname.replace(/^\//, ''); user = u.username; pwLen = decodeURIComponent(u.password).length;
+    params = [...u.searchParams.keys()];
+  } catch { /* reported below */ }
+  const text = raw.trim();
+  console.log(`DATABASE_URL check: ${text.length} characters, ${text.split(/\r?\n/).length} line(s), address starts at character ${raw.indexOf(cs)}; user "${user}", password ${pwLen} characters, server "${host}", database "${db}", options [${params.join(', ')}]`);
+  if (!host || !host.includes('.') || /^\.+$/.test(host) || /[…*]/.test(host)) {
+    throw new Error('DATABASE_URL does not contain a complete server name (it should look like ep-...neon.tech). Copy the whole connection string from Neon with its Copy button and paste it again.');
+  }
+  return cs;
 }
 
 function removeLocalFiles(): void {
