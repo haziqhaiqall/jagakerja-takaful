@@ -1,5 +1,6 @@
 # Render blueprint: one free web service running the JagaKerja demonstration.
-# DATABASE_URL: the Supabase connection string (Session pooler, port 5432), entered in the Render dashboard.
+# DATABASE_URL: the Supabase Session pooler address (port 5432). It may keep the [YOUR-DATABASE-PASSWORD] placeholder:
+# DATABASE_PASSWORD then holds the password. Both are entered in the Render dashboard, never in this file.
 # OLD_DATABASE_URL: the earlier Render Postgres database. On the first start with an empty Supabase database,
 # the saved data is copied across from it once. Remove it (and the database) after the move.
 services:
@@ -21,6 +22,8 @@ services:
       - key: JK_TRUST_PROXY
         value: "1"
       - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_PASSWORD
         sync: false
       - key: OLD_DATABASE_URL
         fromDatabase:

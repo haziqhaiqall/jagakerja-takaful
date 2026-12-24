@@ -30,7 +30,10 @@ export const persistenceEnabled = () => !!process.env.DATABASE_URL?.trim();
 export function connectionString(raw = process.env.DATABASE_URL ?? ''): string {
   const m = raw.match(/postgres(?:ql)?:\/\/[^\s'"]+/);
   if (!m) throw new Error('DATABASE_URL is set but does not contain a connection string starting with postgresql://. Copy the connection string from Neon and paste it again.');
-  const cs = m[0];
+  // Supabase shows the address with a [YOUR-DATABASE-PASSWORD] placeholder: the password can then live in its own
+  // setting (DATABASE_PASSWORD), so nobody has to edit a long line by hand.
+  const pw = process.env.DATABASE_PASSWORD ?? '';
+  const cs = m[0].replace(/\[YOUR(?:-DATABASE)?-PASSWORD\]/, () => encodeURIComponent(pw));
   // Describe the address without the password, so a wrong paste can be spotted in the logs.
   let host = '', db = '', user = '', pwLen = 0, params: string[] = [];
   try {
