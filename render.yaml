@@ -1,6 +1,7 @@
-# Render blueprint: one free web service running the JagaKerja demonstration, plus a free
-# Render Postgres database that keeps its data across restarts. Render fills in DATABASE_URL itself.
-# Note: Render's free Postgres expires 30 days after it is created unless it is upgraded.
+# Render blueprint: one free web service running the JagaKerja demonstration.
+# DATABASE_URL: the Supabase connection string (Session pooler, port 5432), entered in the Render dashboard.
+# OLD_DATABASE_URL: the earlier Render Postgres database. On the first start with an empty Supabase database,
+# the saved data is copied across from it once. Remove it (and the database) after the move.
 services:
   - type: web
     name: jagakerja-takaful
@@ -20,6 +21,8 @@ services:
       - key: JK_TRUST_PROXY
         value: "1"
       - key: DATABASE_URL
+        sync: false
+      - key: OLD_DATABASE_URL
         fromDatabase:
           name: jagakerja-db
           property: connectionString

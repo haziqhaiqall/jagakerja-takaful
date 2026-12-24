@@ -98,6 +98,8 @@ export async function resetDemo(today = todayMY()): Promise<{ members: number; c
 
   const officer = user('officer@jagakerja.demo', 'Nurul Huda', 'staff', 'Claims officer');
   const support = user('support@jagakerja.demo', 'Daniel Wong', 'staff', 'Support and community');
+  user('finance@jagakerja.demo', 'Farid Osman', 'staff', 'Finance');
+  user('manager@jagakerja.demo', 'Lee Siew Ling', 'staff', 'Manager');
 
   type Seeded = { memberId: number; userId: number; childId: number };
   const member = (email: string, name: string, state: string, work: string, child: string, childBirth: string, enrolled: string, lang = 'en'): Seeded => {

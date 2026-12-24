@@ -7,6 +7,7 @@ import { processDueReminders } from './services/notifications.ts';
 import { demoSeededOn, resetDemo } from './seed.ts';
 import { todayMY } from './dates.ts';
 import { restoreSavedCopy, saveNow, startSaving } from './persist.ts';
+import { deleteExpiredGuests } from './services/workspaces.ts';
 
 // Online saving (DATABASE_URL): bring back the last saved copy before anything opens the database.
 const restored = await restoreSavedCopy();
@@ -31,6 +32,7 @@ function runScheduler(): void {
     if (r.created) console.log(`Reminders: ${r.created} new reminder(s) for ${r.checked} member(s).`);
     pruneSessions();
     refreshDemoIfStale().catch((e) => console.error('Demo refresh failed', e));
+    deleteExpiredGuests().then((n) => { if (n) console.log(`Removed ${n} expired guest demo(s).`); }).catch((e) => console.error('Guest clean-up failed', e));
   } catch (e) {
     console.error('Reminder run failed', e);
   }

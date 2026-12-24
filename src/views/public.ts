@@ -23,6 +23,11 @@ export function homePage(req: Request): string {
           <a class="btn btn-primary" href="/join">${t('home.cta')}</a>
           <a class="btn btn-secondary" href="/plan">${t('home.cta2')}</a>
         </div>
+        ${isDemo() && !user ? html`<div class="demo-entry">
+          <a class="btn btn-yellow btn-big" href="/try-demo">${t('px.try_lecturer')}</a>
+          <p>${t('px.try_lecturer.d')} <a href="/join/account?start=operator">${t('su.operator.d')} →</a></p>
+        </div>` : ''}
+        <p class="demo-line"><strong>${t('home.demo_line')}</strong></p>
         <p class="signin-line">${user?.role === 'member' ? html`<a href="/account"><strong>${t('nav.myaccount')} →</strong></a>` : html`${t('home.member')} <a href="/sign-in"><strong>${t('nav.signin')}</strong></a>`}</p>
       </div>
       ${lowData ? '' : html`<div class="hero-art decor">
@@ -187,10 +192,18 @@ export function signUpPage(req: Request, o: { values?: Record<string, string>; e
     ${errorSummary(t, errors)}
     <form method="post" action="/join/account" novalidate>
       ${csrfField(req)}
+      <fieldset class="start-cards"><legend>${t('su.start')}</legend>
+        ${(['member', 'operator'] as const).map((sv) => html`<label class="start-card">
+          <input type="radio" name="start_view" value="${sv}" ${(v.start_view ?? (req.query.start === 'operator' ? 'operator' : 'member')) === sv ? raw('checked') : ''}>
+          <span><strong>${t(`px.${sv}`)}</strong><span>${t(`su.${sv}.d`)}</span></span></label>`)}
+        <p class="hint">${t('su.switch_later')}</p>
+      </fieldset>
       ${input({ name: 'name', label: t('auth.name'), value: v.name, autocomplete: 'name', error: errors.name })}
       ${input({ name: 'email', label: t('auth.email'), type: 'email', value: v.email, autocomplete: 'email', error: errors.email })}
+      <p class="notice">${t('su.password_note')}</p>
       ${input({ name: 'password', label: t('auth.password'), hint: t('auth.password_hint'), type: 'password', autocomplete: 'new-password', error: errors.password })}
       ${input({ name: 'password2', label: t('auth.password_confirm'), type: 'password', autocomplete: 'new-password', error: errors.password2 })}
+      ${req.ctx.data.guest ? html`<div class="field"><label class="check"><input type="checkbox" name="save_demo" value="1" ${v.save_demo === '1' || (!o.values && req.query.save === '1') ? raw('checked') : ''}> ${t('px.save.confirm')}</label></div>` : ''}
       <div class="actions"><a class="btn btn-secondary" href="${req.ctx.data.eligibility ? '/join/result' : '/'}">${t('common.back')}</a><button class="btn btn-primary">${t('auth.signup.btn')}</button></div>
     </form>
     ${isDemo() ? html`<p class="notice">${t('auth.demo_signup_note')}</p>` : ''}

@@ -3,6 +3,41 @@ import { takeFlash } from '../auth.ts';
 import { html, raw, type SafeHtml } from '../html.ts';
 import type { Key } from '../i18n.ts';
 import { assetVersion } from '../assets.ts';
+import { fmtDate } from '../dates.ts';
+import { PRACTICE_ROLES, roleAllows } from '../services/workspaces.ts';
+
+/** Member | Operator switch, "View as" and the practice-workspace notice. Shown to signed-in members and guests. */
+function practiceBar(req: Request): SafeHtml {
+  const { t, ws, csrf, user, lang } = req.ctx;
+  const realMember = !ws && user?.role === 'member';
+  if (!ws && !realMember) return html``;
+  const view = ws ? ws.view : 'member';
+  const memberSide = view !== 'operator';
+  const seg = (v: 'member' | 'operator', label: string, current: boolean) => html`<form method="post" action="/practice/view" class="inline-form">
+      <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="view" value="${v === 'member' && ws?.guest ? 'demo' : v}">
+      <button class="seg ${current ? 'seg-on' : ''}" ${current ? raw('aria-current="true"') : ''}>${current ? raw('<span aria-hidden="true">✓ </span>') : ''}${label}${current ? html`<span class="sr-only"> (${t('px.current')})</span>` : ''}</button></form>`;
+  const viewForm = (v: string, label: string) => html`<form method="post" action="/practice/view" class="inline-form">
+      <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="view" value="${v}"><button class="btn btn-small btn-secondary">${label}</button></form>`;
+  return html`<div class="practice-bar no-print"><div class="wrap practice-row">
+    <div class="segmented" role="group" aria-label="${t('px.view')}">${seg('member', t('px.member'), memberSide)}${seg('operator', t('px.operator'), !memberSide)}</div>
+    ${view === 'operator' && ws ? html`<form method="post" action="/practice/view" class="inline-form view-as">
+        <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="view" value="operator">
+        <label for="px-role">${t('px.view_as')}</label>
+        <select id="px-role" name="role">${PRACTICE_ROLES.map((r) => html`<option value="${r}" ${r === ws.role ? raw('selected') : ''}>${t(`px.role.${r}` as Key)}</option>`)}</select>
+        <button class="btn btn-small btn-secondary">${t('px.switch')}</button></form>
+      <span class="px-note">${t(`px.role.${ws.role}.d` as Key)}</span>` : ''}
+    ${view === 'demo' && ws ? html`<span class="px-label">${t('px.demo_family', { name: (user?.display_name ?? '').split(' ')[0] })}</span>` : ''}
+    ${realMember ? viewForm('demo', t('px.try_family')) : ''}
+    ${ws?.owner && view === 'demo' ? viewForm('member', t('px.return_profile')) : ''}
+    ${ws?.owner && view === 'operator' ? viewForm('member', t('px.back_member')) : ''}
+  </div>
+  ${ws ? html`<div class="wrap practice-row px-small">
+    <span>${t('px.workspace')}${view === 'operator' ? html` ${t('px.simulated_roles')}` : ''}</span>
+    ${ws.guest && ws.expiresAt ? html`<span>${t('px.guest_expires', { date: fmtDate(ws.expiresAt.slice(0, 10), lang) })} <a href="/join/account?save=1">${t('px.save_progress')}</a></span>` : ''}
+    <a href="/practice/reset">${t('px.reset')}</a>
+  </div>` : ''}
+  </div>`;
+}
 
 export const LOGO = raw(`<svg viewBox="0 0 40 44" aria-hidden="true" focusable="false"><path d="M20 3 L36 8 V21 C36 31 29 37.5 20 41 C11 37.5 4 31 4 21 V8 L14 5" fill="none" stroke="#FFDA35" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="17" r="4.2" fill="#C92332"/><circle cx="25.5" cy="21.5" r="3" fill="#C92332"/><path d="M11 32 C11 26 14 23.5 17 23.5 C19.5 23.5 21 25 21.8 26.6 C22.6 25.6 23.8 25 25.5 25 C28.3 25 30 27.4 30 31" fill="none" stroke="#C92332" stroke-width="3.2" stroke-linecap="round"/></svg>`);
 
@@ -36,17 +71,20 @@ function langSwitch(req: Request): SafeHtml {
 function header(req: Request, area: Area): SafeHtml {
   const { t, user, member } = req.ctx;
   if (area === 'staff') {
+    const ws = req.ctx.ws;
+    const can = (p: string) => !ws || roleAllows(ws.role, 'GET', p);
     return html`<header class="site-header" data-header><div class="wrap bar">
-      <a class="logo" href="/staff">${LOGO}<span>JagaKerja <span class="logo-sub">Staff workspace</span></span></a>
+      <a class="logo" href="/staff">${LOGO}<span>JagaKerja <span class="logo-sub">${ws ? 'Practice workspace' : 'Staff workspace'}</span></span></a>
       <details class="menu-toggle"><summary class="btn btn-small btn-yellow" data-menu-button>${t('nav.menu')}</summary></details>
       <nav class="main-nav" aria-label="Staff"><ul>
-        ${navLink(req, '/staff', 'nav.m.claims', /^\/staff(\/claims.*)?$/)}
-        <li><a href="/staff/finance" ${req.ctx.path === '/staff/finance' ? raw('aria-current="page"') : ''}>Finance</a></li>
-        <li><a href="/staff/support" ${/^\/staff\/support/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Support inbox</a></li>
-        <li><a href="/staff/assistance" ${/^\/staff\/(assistance|slots)/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Community assistance</a></li>
+        ${can('/staff') ? navLink(req, '/staff', 'nav.m.claims', /^\/staff(\/claims.*)?$/) : ''}
+        ${can('/staff/finance') ? html`<li><a href="/staff/finance" ${req.ctx.path === '/staff/finance' ? raw('aria-current="page"') : ''}>Finance</a></li>` : ''}
+        ${can('/staff/support') ? html`<li><a href="/staff/support" ${/^\/staff\/support/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Support inbox</a></li>` : ''}
+        ${can('/staff/assistance') ? html`<li><a href="/staff/assistance" ${/^\/staff\/(assistance|slots)/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Community assistance</a></li>` : ''}
       </ul></nav>
       <div class="header-tools">
-        ${user ? html`<span class="staff-who">${user.display_name}${user.staff_title ? html` · ${user.staff_title}` : ''}</span>
+        ${langSwitch(req)}
+        ${user ? html`<span class="staff-who">${user.display_name}${ws ? html` · ${t(`px.role.${ws.role}` as Key)}` : user.staff_title ? html` · ${user.staff_title}` : ''}</span>
           <form method="post" action="/sign-out" class="inline-form"><input type="hidden" name="_csrf" value="${req.ctx.csrf}"><button class="btn btn-small btn-yellow">${t('nav.signout')}</button></form>` : ''}
       </div>
     </div></header>`;
@@ -143,6 +181,7 @@ export function page(req: Request, o: PageOpts): string {
 <body class="${bodyClass}" data-lang="${lang}" data-csrf="${req.ctx.csrf}" ${o.focusHeading ? raw('data-focus-heading') : ''}>
 <a class="skip" href="#main">${t('skip')}</a>
 ${header(req, area)}
+${practiceBar(req)}
 <main id="main" tabindex="-1" data-readable>
   ${flashes.length ? html`<div class="wrap" role="status">${flashes.map((f) => html`<div class="flash flash-${f.kind}">${f.text}</div>`)}</div>` : ''}
   ${o.assist ? html`<div class="wrap">${assistBar(req)}</div>` : ''}

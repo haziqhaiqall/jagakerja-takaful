@@ -305,4 +305,21 @@ CREATE TABLE app_meta (
 );
 `,
   },
+  {
+    // Member | Operator views and private practice workspaces (one SQLite file of fictional records each).
+    version: '003_views_and_workspaces',
+    sql: `
+ALTER TABLE users ADD COLUMN start_view TEXT NOT NULL DEFAULT 'member' CHECK (start_view IN ('member','operator'));
+ALTER TABLE users ADD COLUMN last_view TEXT CHECK (last_view IN ('member','operator','demo'));
+CREATE TABLE workspaces (
+  id TEXT PRIMARY KEY,
+  owner_user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  guest_hash TEXT UNIQUE,
+  created_at TEXT NOT NULL,
+  expires_at TEXT,
+  last_used_at TEXT NOT NULL,
+  CHECK ((owner_user_id IS NULL) <> (guest_hash IS NULL))
+);
+`,
+  },
 ];

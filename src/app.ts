@@ -11,6 +11,8 @@ import { memberRouter } from './routes/member.ts';
 import { claimsRouter } from './routes/claims.ts';
 import { helpRouter } from './routes/help.ts';
 import { staffRouter } from './routes/staff.ts';
+import { practiceMiddleware, practiceRouter } from './routes/practice.ts';
+import { ROLE_HOME, SEES_EVIDENCE } from './services/workspaces.ts';
 
 /** A same-site path such as /account. Rejects //host and /\host, which browsers treat as other sites. */
 const isLocalPath = (p: string) => /^\/(?![\/\\])/.test(p);
@@ -82,7 +84,7 @@ export function createApp(): express.Express {
     const b = req.body as Record<string, string>;
     const email = String(b.email ?? '').trim().toLowerCase();
     if (isLocked(email)) { res.status(429).send(signInPage(req, { email, errors: { _form: t('auth.signin.locked') } })); return; }
-    const u = get<{ id: number; password_hash: string; role: string }>('SELECT id, password_hash, role FROM users WHERE email = ?', email);
+    const u = get<{ id: number; password_hash: string; role: string; last_view: string | null }>('SELECT id, password_hash, role, last_view FROM users WHERE email = ?', email);
     if (!u || u.role !== 'member' || !(await verifyPassword(String(b.password ?? ''), u.password_hash))) {
       recordFailure(email);
       res.status(400).send(signInPage(req, { email, errors: { _form: t('auth.signin.bad') } }));
@@ -91,6 +93,8 @@ export function createApp(): express.Express {
     clearFailures(email);
     const returnTo = (req.body as Record<string, string>).demo === '1' ? undefined : req.ctx.data.returnTo;
     signIn(req, res, u.id);
+    // Return to the view this account used last (Member, Operator or demo family).
+    if (u.last_view === 'operator') { res.redirect(ROLE_HOME.officer); return; }
     res.redirect(returnTo && isLocalPath(returnTo) && !returnTo.startsWith('/staff') ? returnTo : '/account');
   });
 
@@ -99,6 +103,9 @@ export function createApp(): express.Express {
     signOut(req, res);
     res.redirect(wasStaff ? '/staff/sign-in' : '/');
   });
+
+  app.use(practiceRouter);
+  app.use(practiceMiddleware);
 
   // ---------- Private files (evidence) ----------
   // Demo only: the fictional sample discharge notes created by the demo reset, so a phone can download and upload them.
@@ -114,7 +121,8 @@ export function createApp(): express.Express {
   app.get('/files/:pid', (req, res, next) => {
     const u = req.ctx.user;
     const f = fileByPublicId(String(req.params.pid));
-    const allowed = !!u && !!f && (u.role === 'staff' || (req.ctx.member && req.ctx.member.id === f.member_id));
+    const staffMaySee = u?.role === 'staff' && (!req.ctx.ws || SEES_EVIDENCE.includes(req.ctx.ws.role));
+    const allowed = !!u && !!f && (staffMaySee || (req.ctx.member && req.ctx.member.id === f.member_id));
     if (!allowed) { res.status(404); next(Object.assign(new Error('nf'), { status: 404 })); return; }
     res.set({
       'Content-Type': f!.mime,

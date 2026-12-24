@@ -11,12 +11,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
 import { config } from './config.ts';
-import { getDb } from './db.ts';
+import type { DatabaseSync } from 'node:sqlite';
+import { mainDb } from './db.ts';
 
 const SAVE_EVERY_MS = 5000;
 let pool: pg.Pool | null = null;
 let savedAtChanges = -1;
 let saving: Promise<void> | null = null;
+/** Open practice workspaces and the change count at their last upload. */
+const workspaces = new Map<string, { db: DatabaseSync; saved: number }>();
 
 export const persistenceEnabled = () => !!process.env.DATABASE_URL?.trim();
 
@@ -43,7 +46,10 @@ export function connectionString(raw = process.env.DATABASE_URL ?? ''): string {
   return cs;
 }
 
+export const WORKSPACE_DIR = path.join(path.dirname(config.dbPath), 'workspaces');
+
 function removeLocalFiles(): void {
+  fs.rmSync(WORKSPACE_DIR, { recursive: true, force: true });
   for (const suffix of ['', '-wal', '-shm', '.snapshot']) {
     try { fs.unlinkSync(config.dbPath + suffix); } catch { /* not there */ }
   }
@@ -57,10 +63,26 @@ export async function restoreSavedCopy(): Promise<'restored' | 'none' | 'disable
   if (!persistenceEnabled()) return 'disabled';
   pool = new pg.Pool({ connectionString: connectionString(), max: 2, connectionTimeoutMillis: 20000 });
   await pool.query('CREATE TABLE IF NOT EXISTS jagakerja_snapshot (id INTEGER PRIMARY KEY, data BYTEA NOT NULL, saved_at TIMESTAMPTZ NOT NULL DEFAULT now())');
+  await pool.query('CREATE TABLE IF NOT EXISTS jagakerja_workspace (id TEXT PRIMARY KEY, data BYTEA NOT NULL, saved_at TIMESTAMPTZ NOT NULL DEFAULT now())');
   const r = await pool.query<{ data: Buffer }>('SELECT data FROM jagakerja_snapshot WHERE id = 1');
   fs.mkdirSync(path.dirname(config.dbPath), { recursive: true });
   removeLocalFiles();
-  if (!r.rows[0]) return 'none';
+  if (!r.rows[0]) {
+    // Moving to a new online database (e.g. Supabase): copy the data across once from the old one.
+    const old = process.env.OLD_DATABASE_URL?.trim();
+    if (!old) return 'none';
+    const from = new pg.Pool({ connectionString: connectionString(old), max: 1, connectionTimeoutMillis: 20000 });
+    try {
+      const o = await from.query<{ data: Buffer }>('SELECT data FROM jagakerja_snapshot WHERE id = 1');
+      if (!o.rows[0]) return 'none';
+      await pool.query('INSERT INTO jagakerja_snapshot (id, data) VALUES (1, $1) ON CONFLICT (id) DO NOTHING', [o.rows[0].data]);
+      const ws = await from.query<{ id: string; data: Buffer }>("SELECT id, data FROM jagakerja_workspace").catch(() => ({ rows: [] as { id: string; data: Buffer }[] }));
+      for (const w of ws.rows) await pool.query('INSERT INTO jagakerja_workspace (id, data) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING', [w.id, w.data]);
+      fs.writeFileSync(config.dbPath, o.rows[0].data);
+      console.log('Copied the saved data from OLD_DATABASE_URL into the new online database.');
+      return 'restored';
+    } finally { await from.end().catch(() => {}); }
+  }
   fs.writeFileSync(config.dbPath, r.rows[0].data);
   return 'restored';
 }
@@ -70,23 +92,55 @@ export function saveNow(): Promise<void> {
   if (!pool) return Promise.resolve();
   if (saving) return saving;
   saving = (async () => {
-    const db = getDb();
-    const changes = Number((db.prepare('SELECT total_changes() AS c').get() as { c: number }).c);
-    if (changes === savedAtChanges) return;
-    const tmp = config.dbPath + '.snapshot';
-    try { fs.unlinkSync(tmp); } catch { /* not there */ }
-    db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
-    const data = fs.readFileSync(tmp);
-    await pool!.query(
-      'INSERT INTO jagakerja_snapshot (id, data, saved_at) VALUES (1, $1, now()) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, saved_at = now()',
-      [data],
-    );
-    savedAtChanges = changes;
-    try { fs.unlinkSync(tmp); } catch { /* already gone */ }
+    const main = mainDb();
+    const changes = changeCount(main);
+    if (changes !== savedAtChanges) {
+      await pool!.query(
+        'INSERT INTO jagakerja_snapshot (id, data, saved_at) VALUES (1, $1, now()) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, saved_at = now()',
+        [copyOf(main)],
+      );
+      savedAtChanges = changes;
+    }
+    for (const [id, w] of workspaces) {
+      const c = changeCount(w.db);
+      if (c === w.saved) continue;
+      await pool!.query(
+        'INSERT INTO jagakerja_workspace (id, data, saved_at) VALUES ($1, $2, now()) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, saved_at = now()',
+        [id, copyOf(w.db)],
+      );
+      w.saved = c;
+    }
   })()
     .catch((e) => { console.error('Could not save the database online; will try again.', e); })
     .finally(() => { saving = null; });
   return saving;
+}
+
+const changeCount = (d: DatabaseSync) => Number((d.prepare('SELECT total_changes() AS c').get() as { c: number }).c);
+
+/** A consistent copy of a database file, taken while it stays in use. */
+function copyOf(d: DatabaseSync): Buffer {
+  const tmp = path.join(path.dirname(config.dbPath), `copy-${process.pid}-${Date.now()}.db`);
+  d.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+  try { return fs.readFileSync(tmp); } finally { fs.rmSync(tmp, { force: true }); }
+}
+
+/** Practice workspaces: track an open one for saving; fetch or delete its saved copy. */
+export function trackWorkspace(id: string, db: DatabaseSync): void {
+  workspaces.set(id, { db, saved: -1 });
+}
+export async function untrackWorkspace(id: string): Promise<void> {
+  await saveNow();
+  workspaces.delete(id);
+}
+export async function loadWorkspaceCopy(id: string): Promise<Buffer | null> {
+  if (!pool) return null;
+  const r = await pool.query<{ data: Buffer }>('SELECT data FROM jagakerja_workspace WHERE id = $1', [id]);
+  return r.rows[0]?.data ?? null;
+}
+export async function deleteWorkspaceCopy(id: string): Promise<void> {
+  workspaces.delete(id);
+  if (pool) await pool.query('DELETE FROM jagakerja_workspace WHERE id = $1', [id]);
 }
 
 /** Starts the regular saving and the final save on shutdown. */

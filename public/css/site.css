@@ -550,3 +550,30 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
   .main-nav a { padding: 0 9px; }
   .main-nav ul { gap: 0; }
 }
+
+/* ---------- Member | Operator switch and practice workspaces ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.practice-bar { background: var(--yellow-soft); border-bottom: 1px solid #E8D98A; padding: 8px 0; }
+.practice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.px-small { font-size: 0.95rem; margin-top: 6px; }
+.px-note { font-size: 0.95rem; max-width: 46ch; }
+.px-label { font-weight: 700; background: #fff; border: 1px solid var(--line, #ccc); border-radius: 999px; padding: 6px 14px; }
+.segmented { display: inline-flex; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; background: #fff; }
+.segmented .inline-form { display: contents; }
+.seg { min-height: 44px; min-width: 96px; padding: 0 16px; font: inherit; font-weight: 700; border: 0; background: #fff; color: var(--ink); cursor: pointer; }
+.seg + .seg, .segmented form + form .seg { border-left: 2px solid var(--ink); }
+.seg-on { background: var(--ink); color: #fff; }
+.seg:focus-visible { outline: 3px solid var(--red); outline-offset: -3px; }
+.view-as { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.view-as select { min-height: 44px; font: inherit; border-radius: 10px; padding: 0 10px; }
+.demo-entry { margin-top: 18px; }
+.demo-entry p { margin-top: 8px; }
+.btn-big { font-size: 1.15rem; min-height: 56px; padding: 0 28px; }
+.demo-line { margin-top: 14px; }
+.start-cards { border: 0; padding: 0; margin: 0 0 20px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.start-cards legend { font-weight: 700; font-size: 1.1rem; margin-bottom: 8px; }
+.start-card { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--line, #ccc); border-radius: 16px; padding: 18px; cursor: pointer; background: #fff; }
+.start-card:has(input:checked) { border-color: var(--red); box-shadow: 0 0 0 2px var(--red) inset; }
+.start-card input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--red); }
+.start-card span { display: grid; gap: 4px; }
+.start-cards .hint { grid-column: 1 / -1; margin: 0; }

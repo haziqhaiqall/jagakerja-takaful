@@ -2,23 +2,43 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.ts';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { MIGRATIONS } from './migrations.ts';
 
 let db: DatabaseSync | null = null;
 
+/**
+ * A practice workspace is a separate SQLite file holding only fictional records.
+ * While a request runs inside withDb(), every get/all/run/tx goes to that file, so the
+ * existing screens work unchanged and can never read or write the real database.
+ */
+const current = new AsyncLocalStorage<DatabaseSync>();
+export const withDb = <T>(d: DatabaseSync, fn: () => T): T => current.run(d, fn);
+/** Runs fn against the real (main) database, even inside a practice workspace. */
+export const onMain = <T>(fn: () => T): T => current.exit(fn);
+
+export function openDb(file: string): DatabaseSync {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const d = new DatabaseSync(file);
+  d.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  migrate(d);
+  return d;
+}
+
+export function mainDb(): DatabaseSync {
+  return (db ??= openDb(config.dbPath));
+}
+
 export function getDb(): DatabaseSync {
-  if (db) return db;
-  fs.mkdirSync(path.dirname(config.dbPath), { recursive: true });
-  db = new DatabaseSync(config.dbPath);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
-  migrate(db);
-  return db;
+  return current.getStore() ?? mainDb();
 }
 
 export function closeDb(): void {
   db?.close();
   db = null;
 }
+
+export const inWorkspace = (): boolean => current.getStore() !== undefined;
 
 function migrate(d: DatabaseSync): void {
   d.exec('CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');

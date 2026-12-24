@@ -9,6 +9,7 @@ import { page } from '../views/layout.ts';
 import { signUpPage } from '../views/public.ts';
 import { checkbox, csrfField, errorSummary, input, radios, select, stepper, type Errors } from '../views/ui.ts';
 import { config } from '../config.ts';
+import { adoptGuestWorkspace } from '../services/workspaces.ts';
 
 export const enrolRouter = Router();
 const TOTAL = 6;
@@ -168,16 +169,31 @@ enrolRouter.post('/join/account', async (req, res) => {
   else if (get('SELECT id FROM users WHERE email = ?', v.email)) errors.email = t('v.email_taken');
   if (v.password.length < 8) errors.password = t('v.password_short');
   else if (v.password !== v.password2) errors.password2 = t('v.password_match');
-  if (Object.keys(errors).length) { res.status(400).send(signUpPage(req, { values: { name: v.name, email: v.email }, errors })); return; }
+  const startView = b.start_view === 'operator' ? 'operator' : 'member';
+  const saveDemo = b.save_demo === '1' && !!req.ctx.data.guest;
+  if (Object.keys(errors).length) { res.status(400).send(signUpPage(req, { values: { name: v.name, email: v.email, start_view: startView, save_demo: saveDemo ? '1' : '' }, errors })); return; }
   const hash = await hashPassword(v.password);
   const isDemo = v.email.endsWith(`@${config.demoEmailDomain}`) ? 1 : 0;
-  const r = run("INSERT INTO users (email, password_hash, role, display_name, lang, is_demo, created_at) VALUES (?, ?, 'member', ?, ?, ?, ?)",
-    v.email, hash, v.name, req.ctx.lang, isDemo, nowISO());
+  // A new login never starts cover: members still check eligibility and pay; operators get a private practice workspace.
+  const r = run("INSERT INTO users (email, password_hash, role, display_name, lang, is_demo, start_view, last_view, created_at) VALUES (?, ?, 'member', ?, ?, ?, ?, ?, ?)",
+    v.email, hash, v.name, req.ctx.lang, isDemo, startView, startView === 'operator' ? 'operator' : saveDemo ? 'demo' : 'member', nowISO());
   const eligibility = req.ctx.data.eligibility;
+  const guest = req.ctx.data.guest;
   signIn(req, res, r.lastInsertRowid);
+  delete req.ctx.data.guest;
   run('INSERT INTO enrolment_drafts (user_id, data, updated_at) VALUES (?, ?, ?)', r.lastInsertRowid, JSON.stringify({ eligibility, parent: { full_name: v.name } }), nowISO());
-  audit(r.lastInsertRowid, 'account_created', 'user', r.lastInsertRowid);
-  res.redirect('/join/parent?from=step');
+  audit(r.lastInsertRowid, 'account_created', 'user', r.lastInsertRowid, { start_view: startView });
+  if (saveDemo && guest) {
+    const kept = adoptGuestWorkspace(guest, r.lastInsertRowid);
+    flash(req, kept ? 'success' : 'info', t(kept ? 'px.save.done' : 'px.save.refused'));
+    req.ctx.data.view = 'demo';
+    saveSession(req);
+    res.redirect('/account');
+    return;
+  }
+  req.ctx.data.view = startView;
+  saveSession(req);
+  res.redirect(startView === 'operator' ? '/staff' : '/join/parent?from=step');
 });
 
 // ---------- Parent details ----------

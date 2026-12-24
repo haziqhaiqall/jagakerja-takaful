@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import type { Request, Response, NextFunction } from 'express';
-import { all, get, run } from './db.ts';
+import { all, get, onMain, run } from './db.ts';
 import { config } from './config.ts';
 import { sha256, token } from './ids.ts';
 import { makeT, type Lang, type Translator } from './i18n.ts';
@@ -28,6 +28,7 @@ export async function verifyPassword(pw: string, stored: string): Promise<boolea
 export type User = {
   id: number; email: string; role: 'member' | 'staff'; display_name: string; staff_title: string | null;
   lang: Lang; low_data: number; easy_read: number; is_demo: number;
+  start_view?: 'member' | 'operator'; last_view?: 'member' | 'operator' | 'demo' | null;
 };
 
 export type Member = {
@@ -40,6 +41,23 @@ export type SessionData = {
   eligibility?: Record<string, string>;
   flash?: { kind: 'success' | 'info' | 'error'; text: string }[];
   returnTo?: string;
+  /** Which view a signed-in person or guest is using. */
+  view?: 'member' | 'operator' | 'demo';
+  /** The practice role chosen under "View as" in Operator view. */
+  practiceRole?: 'officer' | 'support' | 'finance' | 'manager';
+  /** Secret for a "Try lecturer demo" guest workspace. */
+  guest?: string;
+};
+
+/** Set while a request runs inside a private practice workspace. */
+export type WorkspaceCtx = {
+  id: string;
+  guest: boolean;
+  expiresAt: string | null;
+  view: 'operator' | 'demo';
+  role: 'officer' | 'support' | 'finance' | 'manager';
+  /** The real person behind the session (null for a guest). */
+  owner: User | null;
 };
 
 export type Ctx = {
@@ -54,6 +72,8 @@ export type Ctx = {
   easy: boolean;
   path: string;
   unread: number;
+  /** Present inside a practice workspace: user and member are then fictional personas. */
+  ws?: WorkspaceCtx;
 };
 
 declare global {
@@ -92,6 +112,9 @@ const SID = 'jk_sid';
 // ---------- Sessions ----------
 
 function createSession(res: Response, userId: number | null, data: SessionData = {}): { id: string; csrf: string } {
+  return onMain(() => createSessionMain(res, userId, data));
+}
+function createSessionMain(res: Response, userId: number | null, data: SessionData): { id: string; csrf: string } {
   const tok = token();
   const id = sha256(tok);
   const csrf = token();
@@ -116,7 +139,7 @@ export function sessionMiddleware(req: Request, res: Response, next: NextFunctio
   let data: SessionData = {};
   try { data = JSON.parse(row.data); } catch { data = {}; }
 
-  const user = row.user_id ? get<User>('SELECT id, email, role, display_name, staff_title, lang, low_data, easy_read, is_demo FROM users WHERE id = ?', row.user_id) ?? null : null;
+  const user = row.user_id ? get<User>('SELECT id, email, role, display_name, staff_title, lang, low_data, easy_read, is_demo, start_view, last_view FROM users WHERE id = ?', row.user_id) ?? null : null;
   const member = user?.role === 'member' ? get<Member>('SELECT * FROM members WHERE user_id = ?', user.id) ?? null : null;
 
   let lang: Lang = 'en';
@@ -133,7 +156,7 @@ export function sessionMiddleware(req: Request, res: Response, next: NextFunctio
 }
 
 export function saveSession(req: Request): void {
-  run('UPDATE sessions SET data = ? WHERE id = ?', JSON.stringify(req.ctx.data), req.ctx.sid);
+  onMain(() => run('UPDATE sessions SET data = ? WHERE id = ?', JSON.stringify(req.ctx.data), req.ctx.sid));
 }
 
 export function flash(req: Request, kind: 'success' | 'info' | 'error', text: string): void {
@@ -149,8 +172,8 @@ export function takeFlash(req: Request): { kind: 'success' | 'info' | 'error'; t
 
 /** Start an authenticated session. The old session id is discarded (prevents session fixation); eligibility answers carry over. */
 export function signIn(req: Request, res: Response, userId: number): void {
-  const carry: SessionData = { eligibility: req.ctx.data.eligibility };
-  run('DELETE FROM sessions WHERE id = ?', req.ctx.sid);
+  const carry: SessionData = { eligibility: req.ctx.data.eligibility, guest: req.ctx.data.guest };
+  onMain(() => run('DELETE FROM sessions WHERE id = ?', req.ctx.sid));
   const s = createSession(res, userId, carry);
   req.ctx.sid = s.id;
   req.ctx.csrf = s.csrf;
@@ -158,7 +181,7 @@ export function signIn(req: Request, res: Response, userId: number): void {
 }
 
 export function signOut(req: Request, res: Response): void {
-  run('DELETE FROM sessions WHERE id = ?', req.ctx.sid);
+  onMain(() => run('DELETE FROM sessions WHERE id = ?', req.ctx.sid));
   createSession(res, null);
 }
 
