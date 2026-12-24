@@ -78,6 +78,7 @@ const at = (date: string, hhmm = '10:00') => malaysiaLocalToUTC(date, hhmm);
 function removeDemoData(): void {
   const files = all<{ storage_name: string }>('SELECT f.storage_name FROM files f JOIN members m ON m.id = f.member_id JOIN users u ON u.id = m.user_id WHERE u.is_demo = 1');
   tx(() => {
+    run('DELETE FROM qard'); // practice financing only exists in the demo
     run('DELETE FROM users WHERE is_demo = 1');
     run('DELETE FROM helper_slots WHERE is_demo = 1');
     run(`DELETE FROM sandbox_transactions WHERE merchant_ref NOT IN (SELECT ref FROM payment_intents) AND merchant_ref NOT IN (SELECT ref FROM payouts)`);

@@ -11,6 +11,7 @@ import { memberRouter } from './routes/member.ts';
 import { claimsRouter } from './routes/claims.ts';
 import { helpRouter } from './routes/help.ts';
 import { staffRouter } from './routes/staff.ts';
+import { fundRouter } from './routes/fund.ts';
 import { practiceMiddleware, practiceRouter } from './routes/practice.ts';
 import { ROLE_HOME, SEES_EVIDENCE } from './services/workspaces.ts';
 
@@ -139,6 +140,7 @@ export function createApp(): express.Express {
   app.use(claimsRouter);
   app.use(helpRouter);
   app.use(staffRouter);
+  app.use(fundRouter);
 
   app.use((req, res) => { res.status(404).send(errorPage(req, 404)); });
 

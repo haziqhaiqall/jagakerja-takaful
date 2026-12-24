@@ -577,3 +577,21 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
 .start-card input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--red); }
 .start-card span { display: grid; gap: 4px; }
 .start-cards .hint { grid-column: 1 / -1; margin: 0; }
+
+/* ---------- Fund health, Qard and simulator ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); margin: 0 0 20px; flex-wrap: wrap; }
+.tab { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font-weight: 700; color: var(--ink); text-decoration: none; border-radius: 10px 10px 0 0; }
+.tab-on { background: var(--ink); color: #fff; }
+tr.total th, tr.total td { font-weight: 800; background: var(--yellow-soft); }
+.inline-grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 12px 0 20px; }
+.inline-grid .field { margin: 0; }
+.sim-field { margin-bottom: 14px; }
+.sim-pair { display: flex; gap: 12px; align-items: center; }
+.sim-pair input[type=range] { flex: 1; min-height: 44px; accent-color: var(--red); }
+.sim-pair input:not([type=range]) { width: 9em; }
+.bars { margin: 0; display: grid; gap: 10px; align-content: start; }
+.bar-row { display: grid; grid-template-columns: 3.5em 1fr 7.5em; gap: 10px; align-items: center; }
+.bar-track { background: var(--sand, #f3ece0); border-radius: 6px; height: 22px; overflow: hidden; }
+.bar { display: block; height: 100%; }
+.bar-pos { background: #2E7D4F; }
+.bar-neg { background: var(--red); }

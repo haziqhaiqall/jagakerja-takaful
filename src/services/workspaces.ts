@@ -26,18 +26,21 @@ export const PERSONA_EMAIL: Record<PracticeRole | 'demo', string> = {
 
 /** Where each practice role starts. */
 export const ROLE_HOME: Record<PracticeRole, string> = {
-  officer: '/staff', support: '/staff/support', finance: '/staff/finance', manager: '/staff',
+  officer: '/staff', support: '/staff/support', finance: '/staff/finance', manager: '/staff/manager',
 };
 
 /** What each practice role may open or do in the staff workspace (method + path). */
 export function roleAllows(role: PracticeRole, method: string, p: string): boolean {
   const get = method === 'GET' || method === 'HEAD';
   const claimPage = /^\/staff\/claims\/[^/]+$/.test(p);
+  if (get && p === '/staff/simulator') return true; // illustrative only, open to every practice role
   switch (role) {
     case 'officer': return p === '/staff' || claimPage || (/^\/staff\/claims\/[^/]+\/[a-z-]+$/.test(p) && !p.endsWith('/payout'));
     case 'support': return /^\/staff\/(support|assistance|slots)(\/|$)/.test(p);
-    case 'finance': return (get && (p === '/staff' || p === '/staff/finance' || claimPage)) || /^\/staff\/claims\/[^/]+\/payout$/.test(p);
-    case 'manager': return get && (p === '/staff' || p === '/staff/finance' || /^\/staff\/support(\/|$)/.test(p) || p === '/staff/assistance');
+    case 'finance': return (get && (p === '/staff' || p === '/staff/finance' || p === '/staff/fund' || claimPage)) || /^\/staff\/claims\/[^/]+\/payout$/.test(p)
+      || p === '/staff/fund/qard' || /^\/staff\/fund\/qard\/[^/]+\/(disburse|repay)$/.test(p);
+    case 'manager': return (get && (p === '/staff' || p === '/staff/manager' || p === '/staff/finance' || p === '/staff/fund' || /^\/staff\/support(\/|$)/.test(p) || p === '/staff/assistance'))
+      || /^\/staff\/fund\/qard\/[^/]+\/(approve|decline)$/.test(p);
   }
 }
 

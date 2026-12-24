@@ -322,4 +322,30 @@ CREATE TABLE workspaces (
 );
 `,
   },
+  {
+    version: '004_qard',
+    sql: `
+CREATE TABLE qard (
+  id INTEGER PRIMARY KEY,
+  ref TEXT NOT NULL UNIQUE,
+  amount_sen INTEGER NOT NULL CHECK (amount_sen > 0),
+  purpose TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('requested','approved','declined','disbursed')),
+  requested_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  requested_at TEXT NOT NULL,
+  decided_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  decided_at TEXT,
+  decision_note TEXT,
+  disbursed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  disbursed_at TEXT
+);
+CREATE TABLE qard_repayments (
+  id INTEGER PRIMARY KEY,
+  qard_id INTEGER NOT NULL REFERENCES qard(id) ON DELETE CASCADE,
+  amount_sen INTEGER NOT NULL CHECK (amount_sen > 0),
+  repaid_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  repaid_at TEXT NOT NULL
+);
+`,
+  },
 ];

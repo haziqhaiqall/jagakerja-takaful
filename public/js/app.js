@@ -338,3 +338,16 @@
     });
   });
 })();
+
+// Simulator: keep each slider and its typed box in step; show the Wakalah share as 100 − Tabarru'.
+(function () {
+  document.querySelectorAll('[data-sync]').forEach(function (range) {
+    var box = document.getElementById(range.getAttribute('data-sync'));
+    if (!box) return;
+    range.tabIndex = 0;
+    var wak = document.querySelector('[data-wakalah]');
+    var show = function () { if (wak && box.name === 'tabarruPct' && /^\d+$/.test(box.value) && +box.value <= 100) wak.textContent = (100 - +box.value) + '%'; };
+    range.addEventListener('input', function () { box.value = box.name === 'contribution' || box.name === 'benefit' ? (+range.value).toFixed(2) : range.value; show(); });
+    box.addEventListener('input', function () { if (box.value !== '' && !isNaN(+box.value)) range.value = box.value; show(); });
+  });
+})();

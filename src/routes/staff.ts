@@ -12,6 +12,7 @@ import {
 } from '../services/claims.ts';
 import { approvedBenefits, contributionsFor } from '../services/coverage.ts';
 import { financeTotals } from '../services/finance.ts';
+import { fundHealth } from '../services/fund.ts';
 import { messagesFor, staffReply, staffTickets, ticketByRef } from '../services/support.ts';
 import { page } from '../views/layout.ts';
 import { signInPage } from '../views/public.ts';
@@ -101,6 +102,7 @@ staffRouter.get('/staff/claims/:ref', (req, res) => {
   const others = all<{ ref: string; status: string; admission_date: string | null }>("SELECT ref, status, admission_date FROM claims WHERE member_id = ? AND id != ? AND status != 'draft' ORDER BY id DESC", c.member_id, c.id);
   const review = reviewFor(c.id);
   const payout = payoutFor(c.id);
+  const fundCash = fundHealth(todayMY()).closingSen;
   const n = nightsOf(c);
   const exp = html`<input type="hidden" name="expected_status" value="${c.status}">`;
 
@@ -133,6 +135,7 @@ staffRouter.get('/staff/claims/:ref', (req, res) => {
   } else if (c.status === 'approved') {
     actions = html`<form method="post" action="/staff/claims/${c.ref}/payout">${csrfField(req)}${exp}
       <h3>Record payout</h3>
+      ${fundCash < PLAN.benefitSen ? html`<p class="notice notice-warn"><strong>Fund shortfall</strong>The participants' fund holds ${rm(fundCash, true)}, less than this ${rm(PLAN.benefitSen)} benefit. See <a href="/staff/fund">Fund health &amp; Qard</a> before paying.</p>` : ''}
       <p>Sends ${rm(PLAN.benefitSen)} through the <strong>sandbox payout provider</strong>. No real money moves. The claim shows "Paid" only after the provider confirms success.</p>
       ${payout?.status === 'failed' ? html`<p class="error-msg">Last attempt failed (${payout.attempts} attempt${payout.attempts === 1 ? '' : 's'}). You can retry.</p>` : ''}
       <div class="field"><label for="f-sim">Sandbox outcome</label><select id="f-sim" name="simulate"><option value="success">Payout succeeds</option><option value="failure">Simulate a failed payout</option></select></div>
