@@ -10,7 +10,8 @@ It includes:
 - the public site, joining and the first payment;
 - the member dashboard;
 - claims, the "My child is in hospital" journey and help in English and Bahasa Melayu;
-- a staff workspace for claims, finance, support and community assistance.
+- a staff workspace for claims, finance, fund health & Qard, the sustainability simulator, reports, support and community assistance, in English and Bahasa Melayu;
+- a lecturer demo: **Guide me (90 seconds)** and a private practice workspace with five roles (officer, support, finance, manager, member).
 
 **This is a demonstration.**
 
@@ -18,7 +19,7 @@ It includes:
 - The plan is not offered by, partnered with or endorsed by any real operator or regulator.
 - All people, hospitals and documents in the demo data are fictional.
 
-For the presenter's click-by-click script, see [DEMO.md](DEMO.md).
+For the presenter's click-by-click script, see [DEMO.md](DEMO.md). For a short bilingual walkthrough to hand to lecturers, see [LECTURER-WALKTHROUGH.md](LECTURER-WALKTHROUGH.md).
 
 ---
 
@@ -43,7 +44,7 @@ The first start creates the demo accounts and claims automatically.
 | `npm start` | Runs the website on port 3000. |
 | `npm run dev` | Same, but restarts when you change a `.ts` file. |
 | `npm run demo:reset` | Puts all demo accounts and claims back to their starting state. Dates move to today. Run this **on the day you present**. |
-| `npm test` | 33 automatic tests: plan rules and complete journeys over HTTP. |
+| `npm test` | 82 automatic tests: plan rules, complete journeys over HTTP, practice roles, fund and Qard, reports, password reset, Malay staff pages and accessibility basics. |
 | `npm run build` | Type check, then starts the app briefly and checks key pages and files load. |
 | `npm run reminders` | Creates due contribution reminders once. The running server also does this every 15 minutes. |
 
@@ -55,7 +56,10 @@ The first start creates the demo accounts and claims automatically.
 | `APP_ENV` | `demo` | Set to `production` to turn off demo accounts, sample-file downloads and the reset command. |
 | `JK_DB` | `storage/jagakerja.db` | Database file. |
 | `JK_UPLOADS` | `storage/uploads` | Only for documents uploaded by older versions. New uploads are stored inside the database. |
-| `DATABASE_URL` | not set | A Postgres connection string (for example a free Neon database). When set, the whole database, including uploaded documents, is saved there every few seconds and restored on start-up. |
+| `DATABASE_URL` | not set | A Postgres connection string (the live site uses a free Supabase project, Session pooler). When set, the whole database, including uploaded documents and practice workspaces, is saved there every few seconds and restored on start-up. |
+| `DATABASE_PASSWORD` | not set | Optional. If `DATABASE_URL` contains `[YOUR-DATABASE-PASSWORD]` (as Supabase shows it), this value is put in its place. Keeps the password out of the copied URL. |
+| `OLD_DATABASE_URL` | not set | Optional, one-off: if the new database is empty, data is copied from here once. Remove it after a successful move. |
+| `JK_MAIL_PREVIEW` | off | Local testing only (ignored when `APP_ENV=production`). Set to `1` to make "Forgot password?" write reset links to a local `/dev/mail` page instead of saying email is not set up. |
 | `JK_SECURE_COOKIES` | off | Set to `1` when served over HTTPS. |
 
 ### Put it online (Render, free plan)
@@ -71,7 +75,12 @@ After a few minutes the site is live at an address like `https://jagakerja-takaf
 On the free plan:
 
 - The site sleeps after about 15 minutes without visitors. The next visit takes about a minute to wake it.
-- Render's free disk is wiped on every restart, so set `DATABASE_URL` (Render → the service → **Environment**) to a free Neon Postgres connection string. With it, accounts, claims and uploaded documents survive restarts.
+- Render's free disk is wiped on every restart, so set `DATABASE_URL` (Render → the service → **Environment**) to a free Postgres connection string. The live site uses Supabase:
+  1. supabase.com → your project → **Connect** → **Session pooler** → copy the URI.
+  2. Paste it into `DATABASE_URL` exactly as shown, with `[YOUR-DATABASE-PASSWORD]` still in it.
+  3. Add `DATABASE_PASSWORD` with the database password (type it yourself; never paste it into chat or a commit).
+  4. Save, then **Manual Deploy → Deploy latest commit**.
+- A free Supabase project pauses after about a week without visits. Open the Supabase dashboard and click **Restore** if the site cannot reach its database.
 - Without `DATABASE_URL`, every restart starts from empty demo data.
 - The demo accounts (`@jagakerja.demo`) are recreated once a day so their dates stay current. Accounts people create with other emails are kept.
 - Everyone with the link can use the demo sign-ins below, including staff. Visitors must only upload the fictional sample note.
@@ -83,10 +92,17 @@ On the free plan:
 | Siti (member) | `siti@jagakerja.demo` | `JagaDemo2026` | Covered, no claims yet. Use her for a new hospital claim. |
 | Kumar (member) | `kumar@jagakerja.demo` | `JagaDemo2026` | The officer asked for more information. His next RM6 is due in 4 days. |
 | Farah (member, BM) | `farah@jagakerja.demo` | `JagaDemo2026` | Declined claim, so she can request a review. She also has an open assistance request. |
-| Mei Ling (member) | `meiling@jagakerja.demo` | `JagaDemo2026` | Benefit paid 10 months ago, so the 12-month limit applies. Her calendar shows a gap in cover. |
+| Mei Ling (member) | `meiling@jagakerja.demo` | `JagaDemo2026` | Benefit paid 10 months ago, so the 12-month limit applies. Her calendar shows a gap in cover. A second claim (JK-CL-MEI002) waits for review. |
+| Nadia (member) | `nadia@jagakerja.demo` | `JagaDemo2026` | Claim JK-CL-NADIA1 approved, waiting for Finance to record the payout. |
 | Aminah (signed up only) | `new.parent@jagakerja.demo` | `JagaDemo2026` | Has an account but has not joined. Shows "finish joining". |
 | Nurul Huda (claims officer) | `officer@jagakerja.demo` | `JagaStaff2026` | Staff workspace at `/staff/sign-in`. |
 | Daniel Wong (support) | `support@jagakerja.demo` | `JagaStaff2026` | Support inbox and community assistance. |
+| Farid Osman (finance) | `finance@jagakerja.demo` | `JagaStaff2026` | Payouts, fund health and practice Qard. |
+| Lee Siew Ling (manager) | `manager@jagakerja.demo` | `JagaStaff2026` | Manager overview, escalations, Qard approvals. |
+
+**Teaching claims in the officer queue:** JK-CL-FARAH2 (all in order, approve it), JK-CL-KUMAR2 (one night only), JK-CL-KUMAR3 (private hospital) and JK-CL-MEI002 (second claim within 12 months).
+
+**No sign-in needed:** the home page's **Guide me (90 seconds)** and **Try lecturer demo** open a private practice copy for each visitor, kept until 31 Dec 2026 if they save it.
 
 Sample accounts exist only while `APP_ENV` is not `production`.
 
@@ -165,7 +181,24 @@ Shows the months covered, gaps and the 12-month benefit window.
 - Private notes and an audit trail.
 - Finance totals split into tabarruʿ and wakalah.
 - Support inbox, community assistance and helper time slots.
+- Approval needs four explicit checks (child, hospital, dates, unplanned). Officers can escalate a claim to the manager.
+- Risk flags (possible duplicate, inconsistent dates, unmatched child, missing evidence, benefit-limit conflict) point to what to check by hand; they never decide a claim.
+- Fund health & Qard: the participants' fund cash statement, shortfall warning and an interest-free Qard workflow (request → approve → disburse → repay), all simulated.
+- Hazeim's sustainability simulator (illustrative assumptions only).
+- Reports as CSV or PDF, limited to what each role may see, marked as demonstration data.
+- Support: assign to me, reply templates in both languages, a "needs reply" count.
+- Every staff page in English and Bahasa Melayu; a sidebar on wide screens and a bottom bar on phones.
 - Members can never open staff pages (403).
+
+**Passwords**
+
+- "Forgot password?" says plainly that this demonstration cannot send email. Reset links are built (single use, 30 minutes, newest link only, sign out everywhere) and work as soon as an email provider is connected.
+- Members can change their password in Profile and settings. Shared sample accounts cannot.
+
+**Not set up (needs the owner's own accounts)**
+
+- **Continue with Google:** needs a Google Cloud OAuth client (client ID and secret) and the site's address added as an authorised redirect. Not built until those exist, so no button is shown.
+- **Sending email:** needs an email provider (for example Resend or Brevo, both with free plans) and its API key. Until then no email is sent or claimed.
 
 ## 4. How it is built
 
@@ -182,7 +215,7 @@ Shows the months covered, gaps and the 12-month benefit window.
   - Uploads are checked by their real content (JPEG, PNG or PDF only, 8 MB maximum).
   - Uploads are stored inside the database (never in the public folder) and served only to their owner and staff, with `no-store`.
   - There is no offline cache (no service worker), so medical files and identity details are never cached for offline use.
-- **Font:** Source Sans 3, self-hosted from `public/fonts`.
+- **Font:** Plus Jakarta Sans, self-hosted from `public/fonts`. **Colours:** plum #302233, red #BC1D2C, yellow #FFD342, cream #FFFAF3.
 - **Illustrations:** original SVGs drawn for this project.
 
 ```
@@ -233,7 +266,7 @@ These are decisions made where the brief left room. Each is applied the same way
 
 ## 6. Checks
 
-- `npm test`: 33/33 passing.
+- `npm test`: 82/82 passing.
   - Age limits, 29 February birthdays and month-end renewals.
   - Night counting and the rolling-limit edges.
   - Every payment result, with no duplicates.
@@ -244,5 +277,9 @@ These are decisions made where the brief left room. Each is applied the same way
   - The information-request and review-request loops.
   - Reminder de-duplication.
   - Every member page in both languages with no `undefined` or `NaN`.
+  - Every staff page in Bahasa Melayu.
+  - Accessibility basics on every main page in both languages: page language, one main heading, a label for every field, alt text on images, a name on every button.
+  - Practice roles can only reach their own pages; reports are limited by role.
+  - Password reset links: single use, expiry, newest link only.
 - `npm run build`: type check and start-up check passing.
 - Tested by hand in a browser at 360 px (phone) and 1280–1440 px (laptop): every journey in [DEMO.md](DEMO.md), plus keyboard use, autosave failure and recovery, and camera-size photo upload.

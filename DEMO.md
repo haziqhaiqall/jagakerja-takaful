@@ -33,7 +33,7 @@
 | 1:05 | A | Fill in:<br>• Hospital name: **Hospital Seri Mutiara**<br>• Type: **Government hospital**<br>• **Unplanned**<br>• One line on what happened and one line on work missed.<br>Watch the "Saved" indicator and the checklist update. | "It saves as you type, in case the signal drops in the ward." |
 | 1:25 | A | **Choose a file** (or **Take a photo** on a phone) → pick `sample-discharge-note.pdf` → **Upload this file**.<br>Tick the declaration → **Check my claim** → **Submit claim**. | Point at the reference number and "what happens next". |
 | 1:45 | B | Go to `/staff/sign-in` and sign in as `officer@jagakerja.demo`.<br>Open the newest claim in the queue → **Start review**. Show the document and the nights check. | "Members can never open these pages." |
-| 2:15 | B | Tick the check box → **Approve claim**.<br>Then, with **Payout succeeds** selected, click **Record simulated payout of RM250.00**. | "Paid only after the provider confirms. No real money moves." |
+| 2:15 | B | Tick the four assessment checks → **Approve claim**.<br>Then, with **Payout succeeds** selected, click **Record simulated payout of RM250**. | "Paid only after the provider confirms. No real money moves." |
 | 2:35 | A | Refresh **Claims** → open the claim. | The timeline highlights the new steps: Under review → Approved → Paid. |
 | 2:50 | A | Optional: **BM** in the header switches everything to Bahasa Melayu. | |
 
@@ -48,7 +48,7 @@
 3. Document upload: upload the sample PDF, tick the declaration, then **Check my claim** → **Submit claim**.
 4. Staff review (window B, officer):
    1. Open the claim.
-   2. **Start review** → tick → **Approve claim** → **Record simulated payout**.
+   2. **Start review** → tick the four checks → **Approve claim** → **Record simulated payout**.
 5. Claim timeline (window A): **Claims** → the claim → *Paid* is highlighted.
 
 ---
