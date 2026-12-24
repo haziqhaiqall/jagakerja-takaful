@@ -15,6 +15,7 @@ export type Claim = {
   circumstances: string | null; work_impact: string | null; declaration_accepted_at: string | null;
   draft_version: number; decline_reason: string | null; decline_message: string | null;
   submitted_at: string | null; decided_at: string | null; created_at: string; updated_at: string;
+  escalated_at: string | null; escalated_by: number | null; escalation_note: string | null;
 };
 
 export type ClaimEvent = {

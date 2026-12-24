@@ -368,4 +368,13 @@ CREATE TABLE mail_preview (
 );
 `,
   },
+  {
+    version: '006_escalation_and_assignment',
+    sql: `
+ALTER TABLE claims ADD COLUMN escalated_at TEXT;
+ALTER TABLE claims ADD COLUMN escalated_by INTEGER REFERENCES users(id);
+ALTER TABLE claims ADD COLUMN escalation_note TEXT;
+ALTER TABLE tickets ADD COLUMN assigned_to INTEGER REFERENCES users(id);
+`,
+  },
 ];

@@ -210,6 +210,9 @@ fundRouter.get('/staff/manager', (req, res) => {
   const appeals = all<{ ref: string; full_name: string }>("SELECT c.ref, m.full_name FROM claims c JOIN members m ON m.id = c.member_id WHERE c.status = 'review_requested' ORDER BY c.updated_at");
   const openTickets = get<{ n: number }>("SELECT COUNT(*) AS n FROM tickets WHERE status = 'open'")?.n ?? 0;
   const pending = qardList().filter((q) => q.status === 'requested');
+  const escalated = all<{ ref: string; full_name: string; escalation_note: string; escalated_at: string; by: string | null }>(
+    `SELECT c.ref, m.full_name, c.escalation_note, c.escalated_at, u.display_name AS by FROM claims c JOIN members m ON m.id = c.member_id LEFT JOIN users u ON u.id = c.escalated_by
+      WHERE c.escalated_at IS NOT NULL AND c.status IN ('submitted','under_review','info_requested','review_requested') ORDER BY c.escalated_at`);
   const flagged = flaggedOpenClaims(lang);
   const failedPayouts = get<{ n: number }>("SELECT COUNT(*) AS n FROM payouts WHERE status = 'failed'")!.n;
   const log = all<{ action: string; entity: string; entity_id: string; created_at: string; name: string | null }>(
@@ -236,6 +239,7 @@ fundRouter.get('/staff/manager', (req, res) => {
         ${flagged.length ? html`<ul>${flagged.map((x) => html`<li><strong>${x.ref}</strong>: ${x.flags.map((fl) => fl.title).join(', ')}</li>`)}</ul>` : html`<p>${L("No open claims are flagged.", "Tiada tuntutan terbuka yang dibenderakan.")}</p>`}
         <p class="small muted">${L("Flags ask for a manual check. They never decide a claim.", "Bendera meminta semakan manual. Ia tidak pernah memutuskan tuntutan.")}</p>
         <h3>${L("Escalations", "Eskalasi")}</h3>
+        ${escalated.length ? html`<ul>${escalated.map((e) => html`<li>${L('Escalated by officer:', 'Dieskalasi oleh pegawai:')} <strong>${e.ref}</strong> (${e.full_name}) · ${e.by ?? '—'}, ${fmtDateTimeMY(e.escalated_at, lang)}<br><span class="small">${e.escalation_note}</span></li>`)}</ul>` : ''}
         ${appeals.length ? html`<ul>${appeals.map((a) => html`<li>${L('Review requested:', 'Semakan diminta:')} <strong>${a.ref}</strong> (${a.full_name})</li>`)}</ul>` : html`<p>${L("No claims waiting for a second review.", "Tiada tuntutan menunggu semakan kedua.")}</p>`}
         <p>${openTickets} ${L('support message(s) need a reply', 'mesej sokongan perlu dibalas')}${may(req, 'GET', '/staff/support') ? html` · <a href="/staff/support">${L('Support inbox', 'Peti sokongan')}</a>` : ''}.</p>
         <h3>${L("Practice Qard approvals", "Kelulusan Qard latihan")}</h3>

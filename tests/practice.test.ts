@@ -125,7 +125,7 @@ describe('lecturer demo (guest)', () => {
   test('finance can pay but not approve; manager is read-only', async () => {
     await a.post('/practice/view', { view: 'operator', role: 'finance' });
     assert.equal((await a.get('/staff/finance')).status, 200);
-    assert.equal((await a.post(`/staff/claims/${REF}/approve`, { confirm: 'yes' })).status, 403);
+    assert.equal((await a.post(`/staff/claims/${REF}/approve`, { check_child: 'yes', check_hospital: 'yes', check_dates: 'yes', check_unplanned: 'yes' })).status, 403);
     await a.post('/practice/view', { view: 'operator', role: 'manager' });
     assert.equal((await a.get('/staff')).status, 200);
     assert.equal((await a.post(`/staff/claims/${REF}/note`, { note: 'x' })).status, 403);

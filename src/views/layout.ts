@@ -2,6 +2,7 @@ import type { Request } from 'express';
 import { takeFlash } from '../auth.ts';
 import { html, raw, type SafeHtml } from '../html.ts';
 import { bi, type Key } from '../i18n.ts';
+import { get } from '../db.ts';
 import { assetVersion } from '../assets.ts';
 import { fmtDate } from '../dates.ts';
 import { GUIDE_SHORTCUTS, GUIDE_STEPS, guideClaimStatus } from '../services/guide.ts';
@@ -105,6 +106,7 @@ function header(req: Request, area: Area): SafeHtml {
     const ws = req.ctx.ws;
     const can = (p: string) => !ws || roleAllows(ws.role, 'GET', p);
     const L = bi(req.ctx.lang);
+    const needsReply = can('/staff/support') ? get<{ n: number }>("SELECT COUNT(*) AS n FROM tickets WHERE status = 'open' AND is_assistance = 0")?.n ?? 0 : 0;
     return html`<header class="site-header" data-header><div class="wrap bar">
       <a class="logo" href="/staff">${LOGO}<span>JagaKerja <span class="logo-sub">${ws ? L("Practice workspace", "Ruang latihan") : L("Staff workspace", "Ruang kerja kakitangan")}</span></span></a>
       <details class="menu-toggle"><summary class="btn btn-small btn-yellow" data-menu-button>${t('nav.menu')}</summary></details>
@@ -114,7 +116,7 @@ function header(req: Request, area: Area): SafeHtml {
         ${can('/staff/fund') ? html`<li><a href="/staff/fund" ${/^\/staff\/(fund|simulator)/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>${L("Fund health", "Kesihatan dana")}</a></li>` : ''}
         ${can('/staff/manager') ? html`<li><a href="/staff/manager" ${req.ctx.path === '/staff/manager' ? raw('aria-current="page"') : ''}>${L("Manager", "Pengurus")}</a></li>` : ''}
         ${can('/staff/reports') ? html`<li><a href="/staff/reports" ${/^\/staff\/reports/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>${L("Reports", "Laporan")}</a></li>` : ''}
-        ${can('/staff/support') ? html`<li><a href="/staff/support" ${/^\/staff\/support/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>${L("Support inbox", "Peti sokongan")}</a></li>` : ''}
+        ${can('/staff/support') ? html`<li><a href="/staff/support" ${/^\/staff\/support/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>${L("Support inbox", "Peti sokongan")}${needsReply ? html`<span class="badge-count" aria-hidden="true">${needsReply}</span><span class="visually-hidden">, ${needsReply} ${L('need a reply', 'perlu dibalas')}</span>` : ''}</a></li>` : ''}
         ${can('/staff/assistance') ? html`<li><a href="/staff/assistance" ${/^\/staff\/(assistance|slots)/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>${L("Community assistance", "Bantuan komuniti")}</a></li>` : ''}
       </ul></nav>
       <div class="header-tools">

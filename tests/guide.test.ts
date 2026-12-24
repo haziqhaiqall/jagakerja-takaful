@@ -107,7 +107,7 @@ describe('Guide me walkthrough', () => {
     assert.match(p.text, /Nurul Huda · Claims officer/);
     await c.post(`/staff/claims/${ref}/start-review`, { expected_status: 'submitted' });
     await c.get(o.location);
-    await c.post(`/staff/claims/${ref}/approve`, { expected_status: 'under_review', confirm: 'yes' });
+    await c.post(`/staff/claims/${ref}/approve`, { expected_status: 'under_review', check_child: 'yes', check_hospital: 'yes', check_dates: 'yes', check_unplanned: 'yes' });
     assert.equal(await status(ref), 'approved');
     await c.get(o.location);
     const f = await c.post('/practice/guide/step', { to: '2' });

@@ -282,7 +282,7 @@ describe('claims', () => {
   test('members cannot open staff pages or perform staff actions', async () => {
     assert.equal((await siti.get('/staff')).status, 403);
     assert.equal((await siti.get(`/staff/claims/${ref}`)).status, 403);
-    assert.equal((await siti.post(`/staff/claims/${ref}/approve`, { expected_status: 'submitted', confirm: 'yes' })).status, 403);
+    assert.equal((await siti.post(`/staff/claims/${ref}/approve`, { expected_status: 'submitted', check_child: 'yes', check_hospital: 'yes', check_dates: 'yes', check_unplanned: 'yes' })).status, 403);
     assert.equal((await new Client().get('/staff/finance')).location, '/staff/sign-in');
     const x = new Client();
     await x.get('/staff/sign-in');
@@ -297,8 +297,8 @@ describe('claims', () => {
     await officer.post(`/staff/claims/${ref}/approve`, { expected_status: 'under_review' });
     assert.equal(claim(ref).status, 'under_review', 'approval needs the confirmation box');
     await Promise.all([
-      officer.post(`/staff/claims/${ref}/approve`, { expected_status: 'under_review', confirm: 'yes' }),
-      officer.post(`/staff/claims/${ref}/approve`, { expected_status: 'under_review', confirm: 'yes' }),
+      officer.post(`/staff/claims/${ref}/approve`, { expected_status: 'under_review', check_child: 'yes', check_hospital: 'yes', check_dates: 'yes', check_unplanned: 'yes' }),
+      officer.post(`/staff/claims/${ref}/approve`, { expected_status: 'under_review', check_child: 'yes', check_hospital: 'yes', check_dates: 'yes', check_unplanned: 'yes' }),
     ]);
     assert.equal(claim(ref).status, 'approved');
     assert.equal(get<{ n: number }>('SELECT COUNT(*) n FROM benefits WHERE claim_id = ?', claim(ref).id)!.n, 1);
@@ -355,10 +355,10 @@ describe('claims', () => {
     await farah.post(`/account/claims/${f}/review-request`, { reason: 'again' });
     assert.equal(get<{ n: number }>('SELECT COUNT(*) n FROM claim_reviews WHERE claim_id = ?', claim(f).id)!.n, 1);
     assert.equal(get<{ original_decline_reason: string }>('SELECT original_decline_reason FROM claim_reviews WHERE claim_id = ?', claim(f).id)!.original_decline_reason, 'evidence');
-    await officer.post(`/staff/claims/${f}/approve`, { expected_status: 'review_requested', confirm: 'yes' });
+    await officer.post(`/staff/claims/${f}/approve`, { expected_status: 'review_requested', check_child: 'yes', check_hospital: 'yes', check_dates: 'yes', check_unplanned: 'yes' });
     assert.equal(claim(f).status, 'review_requested', 'a review request is picked up with Start review first');
     await officer.post(`/staff/claims/${f}/start-review`, { expected_status: 'review_requested' });
-    await officer.post(`/staff/claims/${f}/approve`, { expected_status: 'under_review', confirm: 'yes', note: 'Full note received' });
+    await officer.post(`/staff/claims/${f}/approve`, { expected_status: 'under_review', check_child: 'yes', check_hospital: 'yes', check_dates: 'yes', check_unplanned: 'yes', note: 'Full note received' });
     assert.equal(claim(f).status, 'approved');
     await officer.post(`/staff/claims/${f}/payout`, { expected_status: 'approved' });
     await officer.post(`/staff/claims/${f}/payout`, { expected_status: 'paid' });

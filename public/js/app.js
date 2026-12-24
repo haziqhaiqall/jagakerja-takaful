@@ -351,3 +351,16 @@
     box.addEventListener('input', function () { if (box.value !== '' && !isNaN(+box.value)) range.value = box.value; show(); });
   });
 })();
+
+// Support reply templates: picking one fills the reply box, which stays editable.
+(function () {
+  document.querySelectorAll('select[data-template-for]').forEach(function (sel) {
+    var box = document.getElementById(sel.getAttribute('data-template-for'));
+    if (!box) return;
+    sel.addEventListener('change', function () {
+      if (!sel.value) return;
+      if (box.value.trim() && !window.confirm(sel.getAttribute('data-replace-msg') || 'Replace what you have written?')) { sel.value = ''; return; }
+      box.value = sel.value; box.focus();
+    });
+  });
+})();

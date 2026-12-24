@@ -10,7 +10,7 @@ export type TicketCategory = typeof TICKET_CATEGORIES[number];
 export type Ticket = {
   id: number; ref: string; user_id: number; category: TicketCategory; is_assistance: number; subject: string;
   contact_preference: string | null; contact_phone: string | null; preferred_lang: string | null;
-  status: 'open' | 'answered' | 'closed'; created_at: string; updated_at: string;
+  status: 'open' | 'answered' | 'closed'; created_at: string; updated_at: string; assigned_to: number | null;
 };
 export type TicketMessage = { id: number; ticket_id: number; author_type: 'member' | 'staff'; author_user_id: number | null; author_name: string; body: string; created_at: string };
 
@@ -50,13 +50,13 @@ export function staffReply(t: Ticket, staff: User, body: string, close: boolean)
   });
 }
 
-export type StaffTicketRow = Ticket & { user_name: string; email: string; last_message: string };
+export type StaffTicketRow = Ticket & { user_name: string; email: string; last_message: string; assigned_name: string | null };
 export function staffTickets(assistance: boolean, status?: string): StaffTicketRow[] {
   const params: (string | number)[] = [assistance ? 1 : 0];
   let extra = '';
   if (status && status !== 'all') { extra = 'AND t.status = ?'; params.push(status); }
   return all<StaffTicketRow>(
-    `SELECT t.*, u.display_name AS user_name, u.email,
+    `SELECT t.*, u.display_name AS user_name, u.email, (SELECT display_name FROM users a WHERE a.id = t.assigned_to) AS assigned_name,
             (SELECT body FROM ticket_messages m WHERE m.ticket_id = t.id ORDER BY m.id DESC LIMIT 1) AS last_message
        FROM tickets t JOIN users u ON u.id = t.user_id
       WHERE t.is_assistance = ? ${extra}

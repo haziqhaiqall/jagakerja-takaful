@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import { audit, clearFailures, flash, isLocked, recordFailure, requireStaff, signIn, verifyPassword } from '../auth.ts';
-import { all, get } from '../db.ts';
+import { all, get, run } from '../db.ts';
 import { addDays, fmtDate, fmtDateTimeMY, isValidDate, malaysiaLocalToUTC, todayMY } from '../dates.ts';
 import { html, raw, type SafeHtml } from '../html.ts';
 import type { Key } from '../i18n.ts';
@@ -19,6 +19,7 @@ import { page } from '../views/layout.ts';
 import { signInPage } from '../views/public.ts';
 import { csrfField, statusPill, textarea } from '../views/ui.ts';
 import { bi } from '../i18n.ts';
+import { roleAllows } from '../services/workspaces.ts';
 
 export const staffRouter = Router();
 
@@ -48,6 +49,16 @@ staffRouter.use('/staff', (req, res, next) => {
 });
 
 // ---------- Claims queue ----------
+
+/** Structured assessment an officer completes before approving. All four are required. */
+const ASSESSMENT = [
+  ['child', 'The document names the child on this certificate.', 'Dokumen menamakan anak pada sijil ini.'],
+  ['hospital', 'The hospital matches the claim.', 'Hospital sepadan dengan tuntutan.'],
+  ['dates', 'The admission and discharge dates match the claim.', 'Tarikh kemasukan dan discaj sepadan dengan tuntutan.'],
+  ['unplanned', 'The stay was unplanned and medically necessary.', 'Penginapan itu tidak dirancang dan perlu dari segi perubatan.'],
+] as const;
+const assessed = (b: Record<string, string>) => ASSESSMENT.every(([k]) => b[`check_${k}`] === 'yes');
+const OPEN_STATUSES = ['submitted', 'under_review', 'info_requested', 'review_requested'];
 
 const STATUS_FILTERS = ['queue', 'all', 'submitted', 'under_review', 'info_requested', 'review_requested', 'approved', 'declined', 'paid'];
 
@@ -123,7 +134,8 @@ staffRouter.get('/staff/claims/:ref', (req, res) => {
       <form method="post" action="/staff/claims/${c.ref}/approve">${csrfField(req)}${exp}
         <h3>${L('Approve', 'Luluskan')} ${rm(PLAN.benefitSen)} ${L('benefit', 'manfaat')}</h3>
         ${checks.every((i) => i.ok) ? '' : html`<p class="error-msg">${L("Automated checks are failing. Approval will be refused until they pass.", "Semakan automatik gagal. Kelulusan akan ditolak sehingga semuanya lulus.")}</p>`}
-        <label class="check"><input type="checkbox" name="confirm" value="yes"><span>${L("I have reviewed the evidence. The admission was unplanned and medically necessary, and the document matches the named child, hospital and dates.", "Saya telah menyemak bukti. Kemasukan itu tidak dirancang dan perlu dari segi perubatan, dan dokumen sepadan dengan anak yang dinamakan, hospital dan tarikh.")}</span></label>
+        <fieldset class="assess"><legend>${L('Assessment: tick each one you have checked in the evidence', 'Penilaian: tanda setiap perkara yang telah anda semak dalam bukti')}</legend>
+          ${ASSESSMENT.map(([k, en, ms]) => html`<label class="check"><input type="checkbox" name="check_${k}" value="yes"><span>${L(en, ms)}</span></label>`)}</fieldset>
         ${textarea({ name: 'note', label: L("Private note (optional)", "Nota peribadi (pilihan)"), rows: 2 })}
         <button class="btn btn-primary">${L("Approve claim", "Luluskan tuntutan")}</button></form>
       <form method="post" action="/staff/claims/${c.ref}/request-info">${csrfField(req)}${exp}
@@ -183,6 +195,13 @@ staffRouter.get('/staff/claims/:ref', (req, res) => {
       </div>
       <div>
         <section class="panel decision"><h2>${L("Decision", "Keputusan")}</h2>${actions}</section>
+        ${c.escalated_at ? html`<section class="panel"><h2>${L('Escalated to manager', 'Dieskalasi kepada pengurus')}</h2>
+          <p>${fmtDateTimeMY(c.escalated_at, lang, true)} · ${get<{ n: string }>('SELECT display_name AS n FROM users WHERE id = ?', c.escalated_by)?.n ?? '—'}</p><p style="white-space:pre-wrap">${c.escalation_note}</p></section>`
+        : OPEN_STATUSES.includes(c.status) && (!req.ctx.ws || roleAllows(req.ctx.ws.role, 'POST', `/staff/claims/${c.ref}/escalate`)) ? html`<section class="panel"><h2>${L('Escalate to manager', 'Eskalasi kepada pengurus')}</h2>
+          <form method="post" action="/staff/claims/${c.ref}/escalate">${csrfField(req)}
+            ${textarea({ name: 'note', label: L('What the manager should look at (required)', 'Perkara yang perlu dilihat oleh pengurus (wajib)'), rows: 2 })}
+            <button class="btn btn-secondary btn-small">${L('Escalate', 'Eskalasi')}</button></form>
+          <p class="small muted">${L('Escalating does not change the claim status or tell the member. You can keep reviewing.', 'Eskalasi tidak mengubah status tuntutan atau memaklumkan ahli. Anda boleh terus menyemak.')}</p></section>` : ''}
         <section class="panel"><h2>${L("Risk flags", "Bendera risiko")}</h2>
           ${risks.length ? html`<ul class="risk-list">${risks.map((r) => html`<li><strong>⚑ ${r.title}</strong><br><span class="small">${r.reason}</span></li>`)}</ul>` : html`<p>${L("No risk flags.", "Tiada bendera risiko.")}</p>`}
           <p class="small muted">${L("Flags point to something to check by hand. They never decide the claim. Note your reasoning if you decide against them.", "Bendera menunjukkan perkara untuk disemak secara manual. Ia tidak pernah memutuskan tuntutan. Catat alasan anda jika anda membuat keputusan berbeza.")}</p></section>
@@ -215,7 +234,7 @@ function claimErrorMessage(req: Request, e: ClaimError): string {
   switch (e.code) {
     case 'stale': return L(`This claim changed in another tab or by another officer (now "${t(`st.${String(e.params.status)}` as Key)}"). Nothing was changed. Review the latest information below.`, `Tuntutan ini telah berubah di tab lain atau oleh pegawai lain (kini "${t(`st.${String(e.params.status)}` as Key)}"). Tiada apa yang diubah. Semak maklumat terkini di bawah.`);
     case 'rules': return `${L('Approval refused. Failing checks:', 'Kelulusan ditolak. Semakan yang gagal:')} ${(e.params.failing as string[]).map((id) => t(`ready.i.${id}` as Key, { min: PLAN.minNights })).join('; ')}.`;
-    case 'confirm_required': return L("Tick the confirmation that you have reviewed the evidence before approving.", "Tandakan pengesahan bahawa anda telah menyemak bukti sebelum meluluskan.");
+    case 'confirm_required': return L('Tick all four assessment checks before approving.', 'Tandakan keempat-empat semakan penilaian sebelum meluluskan.');
     case 'message_required': return L("Write a message for the member.", "Tulis mesej untuk ahli.");
     case 'reason_required': return L("Choose a decline reason.", "Pilih sebab penolakan.");
     case 'not_allowed': return L("That action is not allowed for this claim's status.", "Tindakan itu tidak dibenarkan untuk status tuntutan ini.");
@@ -242,13 +261,22 @@ function staffAction(path: string, fn: (req: Request, ref: string, expected: str
 
 staffAction('start-review', (req, ref, exp) => { staffStartReview(ref, req.ctx.user!, exp); return bi(req.ctx.lang)("Review started.", "Semakan dimulakan."); });
 staffAction('request-info', (req, ref, exp, b) => { staffRequestInfo(ref, req.ctx.user!, exp, String(b.message ?? ''), String(b.note ?? '')); return bi(req.ctx.lang)("Information requested. The member has been notified.", "Maklumat diminta. Ahli telah dimaklumkan."); });
-staffAction('approve', (req, ref, exp, b) => { staffApprove(ref, req.ctx.user!, exp, String(b.note ?? ''), b.confirm === 'yes'); return bi(req.ctx.lang)("Claim approved. Record the payout when ready.", "Tuntutan diluluskan. Rekod bayaran apabila sedia."); });
+staffAction('approve', (req, ref, exp, b) => { staffApprove(ref, req.ctx.user!, exp, String(b.note ?? ''), assessed(b)); return bi(req.ctx.lang)("Claim approved. Record the payout when ready.", "Tuntutan diluluskan. Rekod bayaran apabila sedia."); });
 staffAction('decline', (req, ref, exp, b) => { staffDecline(ref, req.ctx.user!, exp, String(b.reason ?? ''), String(b.message ?? ''), String(b.note ?? '')); return bi(req.ctx.lang)("Claim declined. The member can read the reason.", "Tuntutan ditolak. Ahli boleh membaca sebabnya."); });
 staffAction('payout', (req, ref, exp, b) => {
   const r = staffRecordPayout(ref, req.ctx.user!, exp, b.simulate === 'failure');
   if (r === 'already_paid') return bi(req.ctx.lang)("This benefit has already been paid. No second payout was made.", "Manfaat ini telah dibayar. Tiada bayaran kedua dibuat.");
   if (r === 'failed') throw new ClaimError('payout_failed');
   return bi(req.ctx.lang)(`Simulated payout of ${rm(PLAN.benefitSen)} recorded. The claim is now Paid.`, `Bayaran simulasi ${rm(PLAN.benefitSen)} direkodkan. Tuntutan kini Dibayar.`);
+});
+staffAction('escalate', (req, ref, _exp, b) => {
+  const L = bi(req.ctx.lang);
+  const note = String(b.note ?? '').trim().slice(0, 1000);
+  if (!note) throw new ClaimError('message_required');
+  const done = run(`UPDATE claims SET escalated_at = ?, escalated_by = ?, escalation_note = ? WHERE ref = ? AND escalated_at IS NULL AND status IN (${OPEN_STATUSES.map(() => '?').join(',')})`,
+    new Date().toISOString(), req.ctx.user!.id, note, ref, ...OPEN_STATUSES).changes;
+  if (!done) throw new ClaimError('not_allowed');
+  return L('Escalated. It now shows on the Manager overview.', 'Dieskalasi. Ia kini dipaparkan pada gambaran keseluruhan pengurus.');
 });
 staffAction('note', (req, ref, _exp, b) => { staffAddNote(ref, req.ctx.user!, String(b.note ?? '')); return bi(req.ctx.lang)("Private note saved.", "Nota peribadi disimpan."); });
 
@@ -297,7 +325,7 @@ function ticketList(rows: ReturnType<typeof staffTickets>, lang: 'en' | 'ms'): S
   return html`<div class="table-wrap"><table class="data"><thead><tr><th>${L("Ticket", "Tiket")}</th><th>Status</th><th>${L("From", "Daripada")}</th><th>${L("Subject", "Subjek")}</th><th>${L("Contact", "Hubungan")}</th><th>${L("Updated", "Dikemas kini")}</th></tr></thead>
     <tbody>${rows.map((r) => html`<tr><td><a href="/staff/support/${r.ref}"><strong>${r.ref}</strong></a></td>
       <td><span class="status ${r.status === 'open' ? 'st-info_requested' : r.status === 'answered' ? 'st-ok' : 'st-wait'}">${r.status === 'open' ? L("Needs reply", "Perlu dibalas") : r.status === 'answered' ? L("answered", "dijawab") : L("closed", "ditutup")}</span></td>
-      <td>${r.user_name}</td><td>${r.subject}<br><span class="muted small">${r.last_message.slice(0, 90)}</span></td>
+      <td>${r.user_name}${r.assigned_name ? html`<br><span class="muted small">${L('Assigned:', 'Ditugaskan:')} ${r.assigned_name}</span>` : ''}</td><td>${r.subject}<br><span class="muted small">${r.last_message.slice(0, 90)}</span></td>
       <td>${r.contact_preference === 'call' ? `${L('Call back:', 'Panggil semula:')} ${r.contact_phone}` : L('In-app', 'Dalam aplikasi')}${r.preferred_lang ? html`<br><span class="muted small">${r.preferred_lang === 'ms' ? 'Bahasa Melayu' : 'English'}</span>` : ''}</td>
       <td>${fmtDateTimeMY(r.updated_at, lang)}</td></tr>`)}</tbody></table></div>`;
 }
@@ -324,14 +352,42 @@ staffRouter.get('/staff/support/:ref', (req, res) => {
     <h1>${tk.subject}</h1>
     <p class="muted">${tk.ref} · ${tk.category} · ${L('from', 'daripada')} ${u.display_name} (${u.email})${tk.contact_preference === 'call' ? ` · ${L('Call back requested:', 'Minta panggilan semula:')} ${tk.contact_phone}` : ''}${tk.preferred_lang ? ` · ${L('Prefers', 'Memilih')} ${tk.preferred_lang === 'ms' ? 'Bahasa Melayu' : 'English'}` : ''}</p>
     ${tk.is_assistance ? html`<p class="notice">${L("Community assistance: explain the process and answer questions. Do not sign in as the member, and do not accept declarations or submit forms on their behalf.", "Bantuan komuniti: terangkan proses dan jawab soalan. Jangan log masuk sebagai ahli, dan jangan terima akuan atau hantar borang bagi pihak mereka.")}</p>` : ''}
+    <form method="post" action="/staff/support/${tk.ref}/assign" class="inline-form assign-row">${csrfField(req)}
+      <span>${L('Assigned to:', 'Ditugaskan kepada:')} <strong>${tk.assigned_to ? get<{ n: string }>('SELECT display_name AS n FROM users WHERE id = ?', tk.assigned_to)?.n ?? '—' : L('nobody yet', 'belum ada')}</strong></span>
+      ${tk.assigned_to === req.ctx.user!.id || (req.ctx.ws && !roleAllows(req.ctx.ws.role, 'POST', `/staff/support/${tk.ref}/assign`)) ? '' : html`<button class="btn btn-small btn-secondary">${L('Assign to me', 'Tugaskan kepada saya')}</button>`}</form>
     <ul class="thread">${msgs.map((m) => html`<li class="${m.author_type === 'staff' ? 'staff-msg' : ''}"><span class="who">${m.author_name} (${m.author_type})</span><span class="muted small">${fmtDateTimeMY(m.created_at, lang, true)}</span><div class="body">${m.body}</div></li>`)}</ul>
     <form method="post" action="/staff/support/${tk.ref}/reply">${csrfField(req)}
-      ${textarea({ name: 'body', label: L("Reply to member", "Balas kepada ahli"), rows: 4 })}
+      <div class="field"><label for="f-tpl">${L('Start from a template (optional)', 'Mula daripada templat (pilihan)')}</label>
+        <select id="f-tpl" data-template-for="f-body" data-replace-msg="${L('Replace what you have written?', 'Gantikan apa yang telah anda tulis?')}"><option value="">${L('No template', 'Tiada templat')}</option>
+        ${(['en', 'ms'] as const).map((tl) => html`<optgroup label="${tl === 'ms' ? 'Bahasa Melayu' : 'English'}">${REPLY_TEMPLATES.map((tp) => html`<option value="${tp[tl].text}">${tp[tl].name}</option>`)}</optgroup>`)}</select>
+        <span class="hint">${L('Picking one fills the box below. Edit it before sending.', 'Memilih satu akan mengisi kotak di bawah. Sunting sebelum menghantar.')}${tk.preferred_lang ? ` ${L('The member prefers', 'Ahli memilih')} ${tk.preferred_lang === 'ms' ? 'Bahasa Melayu' : 'English'}.` : ''}</span></div>
+      ${textarea({ name: 'body', label: L("Reply to member", "Balas kepada ahli"), rows: 6 })}
       <label class="check"><input type="checkbox" name="close"><span>${L("Close the ticket after replying", "Tutup tiket selepas membalas")}</span></label>
       <button class="btn btn-primary">${L("Send reply", "Hantar balasan")}</button></form>
   </div>`;
   res.send(page(req, { title: tk.ref, body, area: 'staff' }));
 });
+
+staffRouter.post('/staff/support/:ref/assign', (req, res) => {
+  const tk = ticketByRef(String(req.params.ref));
+  if (!tk) throw Object.assign(new Error('nf'), { status: 404 });
+  run('UPDATE tickets SET assigned_to = ? WHERE id = ?', req.ctx.user!.id, tk.id);
+  audit(req.ctx.user!.id, 'ticket_assigned', 'ticket', tk.ref);
+  flash(req, 'success', bi(req.ctx.lang)('Assigned to you.', 'Ditugaskan kepada anda.'));
+  res.redirect(`/staff/support/${tk.ref}`);
+});
+
+/** Plain, honest reply starters. They promise nothing the demo cannot do (no calls, no email). */
+const REPLY_TEMPLATES = [
+  { en: { name: 'We have your message', text: 'Thank you for your message. We have read it and will reply here in your JagaKerja account.' },
+    ms: { name: 'Mesej anda diterima', text: 'Terima kasih atas mesej anda. Kami telah membacanya dan akan membalas di sini dalam akaun JagaKerja anda.' } },
+  { en: { name: 'Discharge document needed', text: "To check your claim we need a clear photo or PDF of the hospital discharge note showing your child's name, the hospital, and the admission and discharge dates. You can add it from your claim page." },
+    ms: { name: 'Dokumen discaj diperlukan', text: 'Untuk menyemak tuntutan anda, kami memerlukan gambar jelas atau PDF nota discaj hospital yang menunjukkan nama anak anda, hospital, serta tarikh kemasukan dan discaj. Anda boleh menambahnya dari halaman tuntutan anda.' } },
+  { en: { name: 'Contribution question', text: 'You can see every contribution and receipt in your account. If a payment failed, no money was taken and no cover was created, so you can safely try again.' },
+    ms: { name: 'Soalan sumbangan', text: 'Anda boleh melihat setiap sumbangan dan resit dalam akaun anda. Jika bayaran gagal, tiada wang diambil dan tiada perlindungan diwujudkan, jadi anda boleh cuba lagi dengan selamat.' } },
+  { en: { name: 'Closing the message', text: 'We are marking this message as answered. If you need anything else, reply here and it will reopen.' },
+    ms: { name: 'Menutup mesej', text: 'Kami menandakan mesej ini sebagai dijawab. Jika anda memerlukan apa-apa lagi, balas di sini dan ia akan dibuka semula.' } },
+];
 
 staffRouter.post('/staff/support/:ref/reply', (req, res) => {
   const tk = ticketByRef(String(req.params.ref));
