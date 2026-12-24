@@ -4,9 +4,39 @@ import { html, raw, type SafeHtml } from '../html.ts';
 import type { Key } from '../i18n.ts';
 import { assetVersion } from '../assets.ts';
 import { fmtDate } from '../dates.ts';
+import { GUIDE_SHORTCUTS, GUIDE_STEPS, guideClaimStatus } from '../services/guide.ts';
 import { PRACTICE_ROLES, roleAllows } from '../services/workspaces.ts';
 
 /** Member | Operator switch, "View as" and the practice-workspace notice. Shown to signed-in members and guests. */
+/** The "Guide me" card: current step, a hint that follows the claim's real status, and Back / Next / Skip / Restart. */
+function guidePanel(req: Request): SafeHtml {
+  const { t, csrf, ws, data, path } = req.ctx;
+  const g = data.guide;
+  if (!g || !ws) return html``;
+  const s = GUIDE_STEPS[g.step];
+  const status = guideClaimStatus(g.ref);
+  const done = (k: string) => ({ member: status !== 'draft', officer: status === 'approved' || status === 'paid', finance: status === 'paid' } as Record<string, boolean>)[k];
+  const waiting = s.key === 'officer' && status === 'draft' ? 'gd.officer.wait'
+    : s.key === 'finance' && status !== 'approved' && status !== 'paid' ? 'gd.finance.wait'
+    : s.key === 'paid' && status !== 'paid' ? 'gd.paid.wait' : null;
+  const btn = (action: string, label: string, extra: SafeHtml | string = '', cls = 'btn-secondary') => html`<form method="post" action="/practice/guide/${action}" class="inline-form">
+    <input type="hidden" name="_csrf" value="${csrf}">${extra}<button class="btn btn-small ${cls}">${label}</button></form>`;
+  const to = (n: number) => html`<input type="hidden" name="to" value="${n}">`;
+  const last = g.step === GUIDE_STEPS.length - 1;
+  return html`<aside class="guide no-print" role="region" aria-label="${t('gd.label')}"><div class="wrap">
+    <p class="guide-step">${t('gd.label')} · ${t('gd.step', { n: g.step + 1, total: GUIDE_STEPS.length })}</p>
+    <h2>${t(`gd.${s.key}.t` as Key)}</h2>
+    <p>${t(`gd.${s.key}.b` as Key, { ref: g.ref })}</p>
+    ${waiting ? html`<p class="guide-wait" role="status">${t(waiting as Key)}</p>` : s.key === 'member' && done('member') ? html`<p class="guide-ok" role="status">✓ ${t('gd.member.done')}</p>` : ''}
+    ${last ? html`<ul class="guide-shortcuts">${GUIDE_SHORTCUTS.map((sc) => html`<li>${btn('shortcut', t(`gd.sc.${sc.key}` as Key), html`<input type="hidden" name="key" value="${sc.key}">`)}</li>`)}</ul>` : ''}
+    <div class="guide-actions">
+      ${g.step > 0 ? btn('step', t('gd.back'), to(g.step - 1)) : ''}
+      ${path !== s.url(g.ref).split('?')[0] && !(s.key === 'member' && done('member')) ? btn('step', t('gd.open'), to(g.step)) : ''}
+      ${last ? btn('start', t('gd.restart')) : btn('step', t('gd.next'), to(g.step + 1), 'btn-primary')}
+      ${btn('stop', t('gd.skip'), html`<input type="hidden" name="back" value="${path}">`, 'btn-quiet')}
+    </div></div></aside>`;
+}
+
 function practiceBar(req: Request): SafeHtml {
   const { t, ws, csrf, user, lang } = req.ctx;
   const realMember = !ws && user?.role === 'member';
@@ -30,6 +60,7 @@ function practiceBar(req: Request): SafeHtml {
     ${realMember ? viewForm('demo', t('px.try_family')) : ''}
     ${ws?.owner && view === 'demo' ? viewForm('member', t('px.return_profile')) : ''}
     ${ws?.owner && view === 'operator' ? viewForm('member', t('px.back_member')) : ''}
+    ${!req.ctx.data.guide ? html`<form method="post" action="/practice/guide/start" class="inline-form"><input type="hidden" name="_csrf" value="${csrf}"><button class="btn btn-small btn-yellow">${t('gd.start')}</button></form>` : ''}
   </div>
   ${ws ? html`<div class="wrap practice-row px-small">
     <span>${t('px.workspace')}${view === 'operator' ? html` ${t('px.simulated_roles')}` : ''}</span>
@@ -184,7 +215,7 @@ export function page(req: Request, o: PageOpts): string {
 <body class="${bodyClass}" data-lang="${lang}" data-csrf="${req.ctx.csrf}" ${o.focusHeading ? raw('data-focus-heading') : ''}>
 <a class="skip" href="#main">${t('skip')}</a>
 ${header(req, area)}
-${practiceBar(req)}
+${practiceBar(req)}${guidePanel(req)}
 <main id="main" tabindex="-1" data-readable>
   ${flashes.length ? html`<div class="wrap" role="status">${flashes.map((f) => html`<div class="flash flash-${f.kind}">${f.text}</div>`)}</div>` : ''}
   ${o.assist ? html`<div class="wrap">${assistBar(req)}</div>` : ''}

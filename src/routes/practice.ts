@@ -4,6 +4,7 @@ import { audit, flash, saveSession, type User } from '../auth.ts';
 import { get, onMain, run, withDb } from '../db.ts';
 import { html } from '../html.ts';
 import type { Key } from '../i18n.ts';
+import { GUIDE_SHORTCUTS, GUIDE_STEPS, ensureGuideClaim, guideClaimStatus } from '../services/guide.ts';
 import { page } from '../views/layout.ts';
 import { csrfField } from '../views/ui.ts';
 import {
@@ -26,14 +27,59 @@ function rememberView(req: Request, view: 'member' | 'operator' | 'demo'): void 
 /** Where a view starts. */
 const homeFor = (view: 'member' | 'operator' | 'demo', role: PracticeRole) => (view === 'operator' ? ROLE_HOME[role] : '/account');
 
-practiceRouter.get('/try-demo', (req, res) => {
+practiceRouter.get('/try-demo', async (req, res) => {
   const u = realMember(req);
   if (!u) {
     if (req.ctx.user) { res.redirect('/'); return; } // real staff keep their own workspace
     if (!req.ctx.data.guest || !guestWorkspace(req.ctx.data.guest)) req.ctx.data.guest = createGuestWorkspace().secret;
   }
+  if (req.query.guide === '1') { await startGuide(req, res); return; }
   rememberView(req, 'demo');
   res.redirect('/account');
+});
+
+// ---------- "Guide me" walkthrough ----------
+
+function goTo(req: Request, res: Response, view: 'demo' | 'operator', role: PracticeRole | undefined, url: string): void {
+  if (role) req.ctx.data.practiceRole = role;
+  rememberView(req, view);
+  res.redirect(url);
+}
+
+async function startGuide(req: Request, res: Response, step = 0): Promise<void> {
+  const ws = await currentWorkspaceId(req);
+  if (!ws) { res.redirect('/try-demo?guide=1'); return; }
+  const ref = await withDb(await workspaceDb(ws), () => ensureGuideClaim());
+  req.ctx.data.guide = { step, ref };
+  const s = GUIDE_STEPS[step];
+  goTo(req, res, s.view, s.role, s.url(ref));
+}
+
+practiceRouter.post('/practice/guide/start', (req, res) => startGuide(req, res));
+
+practiceRouter.post('/practice/guide/step', async (req, res) => {
+  const step = Math.min(GUIDE_STEPS.length - 1, Math.max(0, Number(req.body.to) || 0));
+  const g = req.ctx.data.guide;
+  const ws = await currentWorkspaceId(req);
+  // After a reset the walkthrough claim may be gone: make (or find) Siti's claim again instead of a dead end.
+  const exists = g && ws && withDb(await workspaceDb(ws), () => guideClaimStatus(g.ref) !== null);
+  if (!g || !exists) { await startGuide(req, res, step); return; }
+  g.step = step;
+  const s = GUIDE_STEPS[step];
+  goTo(req, res, s.view, s.role, s.url(g.ref));
+});
+
+practiceRouter.post('/practice/guide/shortcut', async (req, res) => {
+  const sc = GUIDE_SHORTCUTS.find((s) => s.key === req.body.key);
+  if (!sc || !(await currentWorkspaceId(req))) { res.redirect('/'); return; }
+  goTo(req, res, sc.view, sc.role, sc.url);
+});
+
+practiceRouter.post('/practice/guide/stop', (req, res) => {
+  delete req.ctx.data.guide;
+  saveSession(req);
+  const back = String(req.body.back ?? '');
+  res.redirect(back.startsWith('/') && !back.startsWith('//') ? back : '/account');
 });
 
 practiceRouter.post('/practice/view', (req, res) => {

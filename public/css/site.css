@@ -598,3 +598,15 @@ tr.total th, tr.total td { font-weight: 800; background: var(--yellow-soft); }
 
 .risk-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .risk-list li { border-left: 4px solid var(--red); padding: 6px 12px; background: var(--amber-soft, #fff4e0); }
+
+/* ---------- Guide me ---------- */
+.guide { background: #fff; border-bottom: 4px solid var(--yellow); box-shadow: 0 6px 18px rgba(0,0,0,.08); padding: 14px 0 16px; }
+@media (min-width: 900px) { .guide { position: sticky; top: 0; z-index: 20; } }
+.guide h2 { font-size: 1.2rem; margin: 2px 0 4px; }
+.guide p { margin: 4px 0; max-width: 70ch; }
+.guide-step { font-size: 0.9rem; font-weight: 700; color: var(--red-dark); text-transform: uppercase; letter-spacing: .04em; }
+.guide-wait { color: var(--red-dark); font-weight: 700; }
+.guide-ok { color: #2E7D4F; font-weight: 700; }
+.guide-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+.guide-shortcuts { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+@media (prefers-reduced-motion: no-preference) { .guide { transition: box-shadow .2s; } }

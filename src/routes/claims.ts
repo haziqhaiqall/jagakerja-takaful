@@ -7,7 +7,7 @@ import { addDays, fmtDate, fmtDateTimeMY, todayMY } from '../dates.ts';
 import { html, raw, type SafeHtml } from '../html.ts';
 import { code } from '../ids.ts';
 import type { Key } from '../i18n.ts';
-import { PLAN, isReady, rm } from '../plan.ts';
+import { PLAN, benefitAvailableAgain, isReady, rm } from '../plan.ts';
 import {
   ClaimError, addDocument, claimForMember, claimsForMember, deleteDraft, documentsFor, draftFor, events, nightsOf, openClaimFor,
   readinessFor, removeDocument, requestReview, respondToInfoRequest, reviewFor, startDraft, submitClaim, updateDraft, payoutFor,
@@ -499,7 +499,8 @@ claimsRouter.get('/account/claims/:ref', (req, res) => {
           <p>${review.status === 'open' ? t('cd.review_open') : review.status === 'upheld' ? t('cd.review_upheld') : t('cd.review_overturned')}</p>
           ${review.outcome_explanation ? html`<div class="notice" style="white-space:pre-wrap">${review.outcome_explanation}</div>` : ''}
         </section>` : ''}
-        ${payout?.status === 'succeeded' ? html`<section class="panel"><h2>${t('cd.payout')}</h2><p>${t('cd.payout_done', { amount: rm(payout.amount_sen), date: fmtDateTimeMY(payout.completed_at, lang), ref: payout.ref })}</p><p class="notice notice-sim">${t('pay.sim_note')}</p></section>` : ''}
+        ${payout?.status === 'succeeded' ? html`<section class="panel"><h2>${t('cd.payout')}</h2><p>${t('cd.payout_done', { amount: rm(payout.amount_sen), date: fmtDateTimeMY(payout.completed_at, lang), ref: payout.ref })}</p><p class="notice notice-sim">${t('pay.sim_note')}</p>
+          ${c.admission_date ? html`<p><strong>${t('cal.again')}:</strong> ${fmtDate(benefitAvailableAgain(c.admission_date), lang)}</p>` : ''}</section>` : ''}
         <h2>${t('cd.timeline')}</h2>
         ${memberTimeline(req, c)}
       </div>

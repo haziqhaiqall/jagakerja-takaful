@@ -47,6 +47,8 @@ export type SessionData = {
   practiceRole?: 'officer' | 'support' | 'finance' | 'manager';
   /** Secret for a "Try lecturer demo" guest workspace. */
   guest?: string;
+  /** "Guide me" walkthrough: the current step and the claim it follows. */
+  guide?: { step: number; ref: string };
 };
 
 /** Set while a request runs inside a private practice workspace. */

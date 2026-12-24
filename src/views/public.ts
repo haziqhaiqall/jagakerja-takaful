@@ -24,7 +24,9 @@ export function homePage(req: Request): string {
           <a class="btn btn-secondary" href="/plan">${t('home.cta2')}</a>
         </div>
         ${isDemo() && !user ? html`<div class="demo-entry">
-          <a class="btn btn-yellow btn-big" href="/try-demo">${t('px.try_lecturer')}</a>
+          <a class="btn btn-yellow btn-big" href="/try-demo?guide=1">${t('gd.start')}</a>
+          <a class="btn btn-secondary btn-big" href="/try-demo">${t('px.try_lecturer')}</a>
+          <p>${t('gd.start.d')}</p>
           <p>${t('px.try_lecturer.d')} <a href="/join/account?start=operator">${t('su.operator.d')} →</a></p>
         </div>` : ''}
         <p class="demo-line"><strong>${t('home.demo_line')}</strong></p>
