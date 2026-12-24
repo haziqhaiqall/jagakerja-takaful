@@ -13,6 +13,7 @@ import {
 import { approvedBenefits, contributionsFor } from '../services/coverage.ts';
 import { financeTotals } from '../services/finance.ts';
 import { fundHealth } from '../services/fund.ts';
+import { riskFlags } from '../services/risk.ts';
 import { messagesFor, staffReply, staffTickets, ticketByRef } from '../services/support.ts';
 import { page } from '../views/layout.ts';
 import { signInPage } from '../views/public.ts';
@@ -103,6 +104,7 @@ staffRouter.get('/staff/claims/:ref', (req, res) => {
   const review = reviewFor(c.id);
   const payout = payoutFor(c.id);
   const fundCash = fundHealth(todayMY()).closingSen;
+  const risks = riskFlags(c);
   const n = nightsOf(c);
   const exp = html`<input type="hidden" name="expected_status" value="${c.status}">`;
 
@@ -177,6 +179,9 @@ staffRouter.get('/staff/claims/:ref', (req, res) => {
       </div>
       <div>
         <section class="panel decision"><h2>Decision</h2>${actions}</section>
+        <section class="panel"><h2>Risk flags</h2>
+          ${risks.length ? html`<ul class="risk-list">${risks.map((r) => html`<li><strong>⚑ ${r.title}</strong><br><span class="small">${r.reason}</span></li>`)}</ul>` : html`<p>No risk flags.</p>`}
+          <p class="small muted">Flags point to something to check by hand. They never decide the claim. Note your reasoning if you decide against them.</p></section>
         <section class="panel"><h2>Automated checks</h2>
           <p class="muted small">Calculated from the claim and stored records. Medical necessity and evidence quality are your judgement.</p>
           <ul class="check-list">${checks.map((i) => html`<li><span class="${i.ok ? 'ok' : 'bad'}" aria-hidden="true">${i.ok ? '✓' : '✕'}</span><span>${label(i.id)} <span class="visually-hidden">${i.ok ? 'passes' : 'fails'}</span>${!i.ok && i.problem ? html`<br><span class="muted small">${t(i.problem as Key, { ...(i.params ?? {}) })}</span>` : ''}</span></li>`)}</ul>

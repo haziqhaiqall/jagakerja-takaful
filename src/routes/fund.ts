@@ -1,15 +1,18 @@
 // Fund health & Qard (academic model), Hazeim's sustainability simulator and the manager home.
 import { Router, type Request } from 'express';
-import { flash, requireStaff } from '../auth.ts';
+import { audit, flash, requireStaff } from '../auth.ts';
 import { all, get } from '../db.ts';
-import { fmtDateTimeMY, todayMY } from '../dates.ts';
+import { addDays, fmtDateTimeMY, isValidDate, todayMY } from '../dates.ts';
 import { html, type SafeHtml } from '../html.ts';
 import { PLAN, rm } from '../plan.ts';
 import { financeTotals } from '../services/finance.ts';
 import {
   FundError, SIM_DEFAULTS, decideQard, disburseQard, fundHealth, parseRm, parseSim, qardList, repayQard, requestQard, simulate, type QardRow,
 } from '../services/fund.ts';
-import { roleAllows } from '../services/workspaces.ts';
+import { reportPdf } from '../services/pdf.ts';
+import { REPORTS, buildReport, toCsv, type ReportKind } from '../services/reports.ts';
+import { flaggedOpenClaims } from '../services/risk.ts';
+import { ROLE_REPORTS, roleAllows } from '../services/workspaces.ts';
 import { page } from '../views/layout.ts';
 import { csrfField } from '../views/ui.ts';
 
@@ -197,6 +200,7 @@ fundRouter.get('/staff/manager', (req, res) => {
   const appeals = all<{ ref: string; full_name: string }>("SELECT c.ref, m.full_name FROM claims c JOIN members m ON m.id = c.member_id WHERE c.status = 'review_requested' ORDER BY c.updated_at");
   const openTickets = get<{ n: number }>("SELECT COUNT(*) AS n FROM tickets WHERE status = 'open'")?.n ?? 0;
   const pending = qardList().filter((q) => q.status === 'requested');
+  const flagged = flaggedOpenClaims();
   const failedPayouts = get<{ n: number }>("SELECT COUNT(*) AS n FROM payouts WHERE status = 'failed'")!.n;
   const log = all<{ action: string; entity: string; entity_id: string; created_at: string; name: string | null }>(
     'SELECT a.action, a.entity, a.entity_id, a.created_at, u.display_name AS name FROM audit_log a LEFT JOIN users u ON u.id = a.actor_user_id ORDER BY a.id DESC LIMIT 25');
@@ -218,17 +222,65 @@ fundRouter.get('/staff/manager', (req, res) => {
     <div class="two-col" style="margin-top:24px">
       <section class="panel"><h2>Needs attention</h2>
         <h3>Risk indicators</h3>${risks.length ? html`<ul>${risks.map((r) => html`<li>${r}</li>`)}</ul>` : html`<p>No risk indicators right now.</p>`}
+        <h3>Claims with risk flags</h3>
+        ${flagged.length ? html`<ul>${flagged.map((x) => html`<li><strong>${x.ref}</strong>: ${x.flags.map((fl) => fl.title).join(', ')}</li>`)}</ul>` : html`<p>No open claims are flagged.</p>`}
+        <p class="small muted">Flags ask for a manual check. They never decide a claim.</p>
         <h3>Escalations</h3>
         ${appeals.length ? html`<ul>${appeals.map((a) => html`<li>Review requested: <strong>${a.ref}</strong> (${a.full_name})</li>`)}</ul>` : html`<p>No claims waiting for a second review.</p>`}
         <p>${openTickets} support message(s) need a reply${may(req, 'GET', '/staff/support') ? html` · <a href="/staff/support">Support inbox</a>` : ''}.</p>
         <h3>Practice Qard approvals</h3>
         ${pending.length ? html`<ul>${pending.map((q) => html`<li><a href="/staff/fund">${q.ref}</a>: ${rm(q.amount_sen, true)} · ${q.purpose}</li>`)}</ul>` : html`<p>No requests waiting.</p>`}
       </section>
-      <section class="panel"><h2>Audit log</h2>
+      <section class="panel"><h2>Audit log</h2><p class="small"><a href="/staff/reports">Reports</a>: full audit history as CSV or PDF.</p>
         ${log.length ? html`<div class="table-wrap"><table class="data"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead>
           <tbody>${log.map((l) => html`<tr><td class="small">${fmtDateTimeMY(l.created_at, 'en')}</td><td>${l.name ?? 'System'}</td><td>${l.action.replace(/_/g, ' ')} · ${l.entity} ${l.entity_id}</td></tr>`)}</tbody></table></div>` : html`<p>No entries yet.</p>`}
       </section>
     </div>
   </div>`;
   res.send(page(req, { title: 'Manager overview', body, area: 'staff' }));
+});
+
+// ---------- Reports (role-scoped CSV and printable PDF) ----------
+
+function range(q: Record<string, unknown>): { from: string; to: string; error: string | null } {
+  const today = todayMY();
+  const from = String(q.from ?? '') || addDays(today, -365), to = String(q.to ?? '') || today;
+  if (!isValidDate(from) || !isValidDate(to)) return { from: addDays(today, -365), to: today, error: 'Enter real dates. The last 12 months are shown instead.' };
+  if (from > to) return { from: to, to: from, error: 'The start date was after the end date, so they were swapped.' };
+  return { from, to, error: null };
+}
+
+const reportsFor = (req: Request) => (Object.keys(REPORTS) as ReportKind[]).filter((k) => !req.ctx.ws || ROLE_REPORTS[req.ctx.ws.role].includes(k));
+
+fundRouter.get('/staff/reports', (req, res) => {
+  const { from, to, error } = range(req.query as Record<string, unknown>);
+  const kinds = reportsFor(req);
+  const qs = `from=${from}&to=${to}`;
+  const body = html`<div class="wrap">
+    <div class="page-head"><h1>Reports</h1><p class="muted">Download what your role may see, as a spreadsheet (CSV) or a printable PDF. Every report is marked as demonstration data and leaves out medical text and private notes.</p></div>
+    ${error ? html`<p class="notice notice-warn" role="status">${error}</p>` : ''}
+    <form method="get" action="/staff/reports" class="inline-grid">
+      <div class="field"><label for="r-from">From</label><input type="date" id="r-from" name="from" value="${from}"></div>
+      <div class="field"><label for="r-to">To</label><input type="date" id="r-to" name="to" value="${to}"></div>
+      <button class="btn btn-secondary">Use these dates</button></form>
+    ${kinds.length ? html`<ul class="stack-table">${kinds.map((k) => html`<li><strong>${REPORTS[k].title}</strong><span class="meta">${REPORTS[k].about} ${buildReport(k, from, to).rows.length} record(s) in this range.</span>
+      <span><a class="btn btn-small btn-secondary" href="/staff/reports/${k}.csv?${qs}" download>CSV</a> <a class="btn btn-small btn-secondary" href="/staff/reports/${k}.pdf?${qs}">PDF</a></span></li>`)}</ul>`
+      : html`<p>Your role has no reports.</p>`}
+  </div>`;
+  res.send(page(req, { title: 'Reports', body, area: 'staff' }));
+});
+
+fundRouter.get('/staff/reports/:file', async (req, res) => {
+  const m = /^([a-z]+)\.(csv|pdf)$/.exec(String(req.params.file));
+  if (!m || !(m[1] in REPORTS) || !reportsFor(req).includes(m[1] as ReportKind)) throw Object.assign(new Error('nf'), { status: 404 });
+  const kind = m[1] as ReportKind;
+  const { from, to } = range(req.query as Record<string, unknown>);
+  const r = buildReport(kind, from, to);
+  const generated = fmtDateTimeMY(new Date().toISOString(), 'en');
+  const name = `jagakerja-demo-${kind}-${from}-to-${to}.${m[2]}`;
+  audit(req.ctx.user!.id, 'report_downloaded', 'report', kind, { from, to, format: m[2] });
+  res.setHeader('Content-Disposition', `${m[2] === 'csv' ? 'attachment' : 'inline'}; filename="${name}"`);
+  res.setHeader('Cache-Control', 'no-store');
+  if (m[2] === 'csv') { res.type('text/csv; charset=utf-8').send(toCsv(r, from, to, generated)); return; }
+  res.type('application/pdf').send(await reportPdf(r, from, to, generated));
 });

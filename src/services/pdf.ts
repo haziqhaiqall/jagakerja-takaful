@@ -114,3 +114,36 @@ export async function certificatePdf(c: CertificateData, t: Translator): Promise
   doc.end();
   return done;
 }
+
+/** Printable report: demo watermark, date range, generation time, one row per record. */
+export async function reportPdf(r: { title: string; columns: string[]; rows: string[][] }, from: string, to: string, generatedAt: string): Promise<Buffer> {
+  const { doc, done } = newDoc();
+  const ascii = (s: string) => p(s).replace(/[−–]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
+  const mark = () => {
+    doc.save().rotate(-35, { origin: [297, 420] }).font('bold').fontSize(64).fillColor(LINE).opacity(0.5)
+      .text('DEMONSTRATION', 40, 390, { width: 520, align: 'center', lineBreak: false }).restore().opacity(1);
+  };
+  mark();
+  brandHeader(doc, r.title);
+  doc.font('reg').fontSize(10).fillColor(MUTED)
+    .text(`Date range: ${from} to ${to} (Malaysia time) · Generated: ${ascii(generatedAt)}`, 56)
+    .text('Demonstration data only. No real money, insurance cover or official approval.');
+  doc.moveDown(0.8);
+  const width = 483 / r.columns.length;
+  const line = (cells: string[], bold: boolean) => {
+    if (doc.y > 760) { doc.addPage(); mark(); doc.y = 56; }
+    const y = doc.y;
+    let h = 0;
+    cells.forEach((c, i) => {
+      doc.font(bold ? 'bold' : 'reg').fontSize(9).fillColor(INK).text(ascii(c), 56 + i * width, y, { width: width - 6 });
+      h = Math.max(h, doc.y - y);
+    });
+    doc.y = y + h + 4;
+    doc.moveTo(56, doc.y - 2).lineTo(539, doc.y - 2).lineWidth(0.5).strokeColor(LINE).stroke();
+  };
+  line(r.columns, true);
+  if (!r.rows.length) doc.font('reg').fontSize(11).fillColor(MUTED).text('No records in this date range.', 56);
+  for (const row of r.rows) line(row, false);
+  doc.end();
+  return done;
+}

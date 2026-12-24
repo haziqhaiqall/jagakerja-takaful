@@ -29,11 +29,22 @@ export const ROLE_HOME: Record<PracticeRole, string> = {
   officer: '/staff', support: '/staff/support', finance: '/staff/finance', manager: '/staff/manager',
 };
 
+/** Which reports each practice role may download. Real staff may download all of them. */
+export const ROLE_REPORTS: Record<PracticeRole, string[]> = {
+  officer: ['reasons', 'processing'],
+  support: ['support'],
+  finance: ['contributions', 'payouts', 'qard', 'fees'],
+  manager: ['contributions', 'payouts', 'reasons', 'processing', 'qard', 'fees', 'support', 'audit'],
+};
+
 /** What each practice role may open or do in the staff workspace (method + path). */
 export function roleAllows(role: PracticeRole, method: string, p: string): boolean {
   const get = method === 'GET' || method === 'HEAD';
   const claimPage = /^\/staff\/claims\/[^/]+$/.test(p);
   if (get && p === '/staff/simulator') return true; // illustrative only, open to every practice role
+  if (get && p === '/staff/reports') return true;
+  const rep = /^\/staff\/reports\/([a-z]+)\.(csv|pdf)$/.exec(p);
+  if (rep) return get && ROLE_REPORTS[role].includes(rep[1]);
   switch (role) {
     case 'officer': return p === '/staff' || claimPage || (/^\/staff\/claims\/[^/]+\/[a-z-]+$/.test(p) && !p.endsWith('/payout'));
     case 'support': return /^\/staff\/(support|assistance|slots)(\/|$)/.test(p);

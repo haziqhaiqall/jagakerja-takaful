@@ -81,6 +81,7 @@ function header(req: Request, area: Area): SafeHtml {
         ${can('/staff/finance') ? html`<li><a href="/staff/finance" ${req.ctx.path === '/staff/finance' ? raw('aria-current="page"') : ''}>Finance</a></li>` : ''}
         ${can('/staff/fund') ? html`<li><a href="/staff/fund" ${/^\/staff\/(fund|simulator)/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Fund health</a></li>` : ''}
         ${can('/staff/manager') ? html`<li><a href="/staff/manager" ${req.ctx.path === '/staff/manager' ? raw('aria-current="page"') : ''}>Manager</a></li>` : ''}
+        ${can('/staff/reports') ? html`<li><a href="/staff/reports" ${/^\/staff\/reports/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Reports</a></li>` : ''}
         ${can('/staff/support') ? html`<li><a href="/staff/support" ${/^\/staff\/support/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Support inbox</a></li>` : ''}
         ${can('/staff/assistance') ? html`<li><a href="/staff/assistance" ${/^\/staff\/(assistance|slots)/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Community assistance</a></li>` : ''}
       </ul></nav>
