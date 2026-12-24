@@ -19,7 +19,12 @@ export const GUIDE_STEPS: GuideStep[] = [
 
 /** Optional shortcuts for a longer look around. Each opens a real record in the right role. */
 export const GUIDE_SHORTCUTS: { key: string; view: 'demo' | 'operator'; role?: PracticeRole; url: string }[] = [
+  { key: 'ready', view: 'operator', role: 'officer', url: '/staff/claims/JK-CL-FARAH2' },
   { key: 'kumar', view: 'operator', role: 'officer', url: '/staff/claims/JK-CL-KUMAR1' },
+  { key: 'onenight', view: 'operator', role: 'officer', url: '/staff/claims/JK-CL-KUMAR2' },
+  { key: 'private', view: 'operator', role: 'officer', url: '/staff/claims/JK-CL-KUMAR3' },
+  { key: 'limit', view: 'operator', role: 'officer', url: '/staff/claims/JK-CL-MEI002' },
+  { key: 'unpaid', view: 'operator', role: 'finance', url: '/staff/claims/JK-CL-NADIA1' },
   { key: 'farah', view: 'operator', role: 'officer', url: '/staff/claims/JK-CL-FARAH1' },
   { key: 'mei', view: 'operator', role: 'finance', url: '/staff/claims/JK-CL-MEI001' },
   { key: 'daniel', view: 'operator', role: 'support', url: '/staff/support' },

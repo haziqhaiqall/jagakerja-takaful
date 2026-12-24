@@ -239,7 +239,57 @@ export async function resetDemo(today = todayMY()): Promise<{ members: number; c
     claims++;
   }
 
-  // 5) An account that has signed up but not joined yet (for "Finish joining").
+  // Teaching cases for officers, each waiting for a decision. Every one has a single clear point to find.
+  const teach = async (s: Seeded, who: string, child: string, birth: string, ref: string,
+    f: { hospital: string; type: string; adm: string; dis: string; kind: string; what: string; work: string }, sentDaysAgo: number, reason: string) => {
+    const sent = at(addDays(today, -sentDaysAgo), '20:00');
+    const id = claim(s, ref, 'submitted', f, sent);
+    const doc = await sampleDischargeNote({ patient: child, birth, hospital: f.hospital, admission: f.adm, discharge: f.dis, reason });
+    const fid = await storeDemoFile(s.memberId, doc, 'discharge-note.pdf');
+    run("INSERT INTO claim_documents (claim_id, file_id, upload_key, purpose, created_at) VALUES (?, ?, 'seed-1', 'initial', ?)", id, fid, sent);
+    event(id, 'member', { id: s.userId, name: who }, 'created', null, 'draft', at(addDays(today, -sentDaysAgo), '19:30'));
+    event(id, 'member', { id: s.userId, name: who }, 'submit', 'draft', 'submitted', sent);
+    claims++;
+    return id;
+  };
+  // Ready to review: everything in order (the clean case to approve).
+  await teach(farah, 'Farah binti Ismail', 'Adam bin Firdaus', addMonthsClamped(today, -110), 'JK-CL-FARAH2', {
+    hospital: 'Hospital Seri Mutiara', type: 'government', adm: addDays(today, -9), dis: addDays(today, -6), kind: 'emergency',
+    what: 'Demam panas dan sawan, dimasukkan melalui jabatan kecemasan.', work: 'Saya menutup perniagaan kuih di rumah selama tiga hari untuk menjaga Adam di wad.',
+  }, 5, 'Febrile seizure. Observed and treated.');
+  // Unplanned one-night stay: below the two-night minimum.
+  await teach(kumar, 'Kumar a/l Selvam', 'Kavin a/l Kumar', addMonthsClamped(today, -62), 'JK-CL-KUMAR2', {
+    hospital: 'Hospital Seri Mutiara', type: 'government', adm: addDays(today, -40), dis: addDays(today, -39), kind: 'emergency',
+    what: 'Fell from a bicycle and was kept overnight for observation.', work: 'I missed one day of deliveries.',
+  }, 38, 'Minor head injury. Observed overnight.');
+  // Private hospital: outside this plan's cover.
+  await teach(kumar, 'Kumar a/l Selvam', 'Kavin a/l Kumar', addMonthsClamped(today, -62), 'JK-CL-KUMAR3', {
+    hospital: 'Pusat Perubatan Cahaya (private)', type: 'private', adm: addDays(today, -60), dis: addDays(today, -57), kind: 'emergency',
+    what: 'Pneumonia. The nearest hospital at night was a private one.', work: 'I could not work for four days.',
+  }, 55, 'Community-acquired pneumonia.');
+  // A benefit was already paid within the last 12 months (Mei Ling's earlier claim).
+  await teach(mei, 'Lim Mei Ling', 'Tan Jia Hui', addMonthsClamped(today, -50), 'JK-CL-MEI002', {
+    hospital: 'Hospital Seri Mutiara', type: 'government', adm: addDays(today, -16), dis: addDays(today, -13), kind: 'emergency',
+    what: 'Asthma attack needing oxygen.', work: 'My stall was closed for three days.',
+  }, 12, 'Acute asthma exacerbation.');
+
+  // 5) Nadia: a claim approved but not yet paid (for Finance).
+  const nadiaAnchor = addDays(addMonthsClamped(today, -4), 1);
+  const nadia = member('nadia@jagakerja.demo', 'Nadia binti Yusof', 'Johor', 'ehailing', 'Iman binti Zulkifli', addMonthsClamped(today, -40), nadiaAnchor);
+  pay(nadia.memberId, nadiaAnchor, 0, 3);
+  {
+    const id = await teach(nadia, 'Nadia binti Yusof', 'Iman binti Zulkifli', addMonthsClamped(today, -40), 'JK-CL-NADIA1', {
+      hospital: 'Hospital Seri Mutiara', type: 'government', adm: addDays(today, -12), dis: addDays(today, -9), kind: 'emergency',
+      what: 'Bronchiolitis with breathing difficulty.', work: 'I could not drive for four days.',
+    }, 8, 'Bronchiolitis. Oxygen support for two days.');
+    const approvedAt = at(addDays(today, -2), '11:00');
+    run("UPDATE claims SET status = 'approved', decided_at = ?, updated_at = ? WHERE id = ?", approvedAt, approvedAt, id);
+    run('INSERT INTO benefits (claim_id, member_id, admission_date, amount_sen, approved_by, approved_at) VALUES (?, ?, ?, ?, ?, ?)', id, nadia.memberId, addDays(today, -12), PLAN.benefitSen, officer, approvedAt);
+    event(id, 'staff', OFFICER, 'start_review', 'submitted', 'under_review', at(addDays(today, -2), '10:30'));
+    event(id, 'staff', OFFICER, 'approve', 'under_review', 'approved', approvedAt, null, 'Government hospital, 3 nights, emergency admission. Evidence clear.');
+  }
+
+  // 6) An account that has signed up but not joined yet (for "Finish joining").
   user('new.parent@jagakerja.demo', 'Aminah', 'member');
 
   // Helper appointment slots over the next week (fictional community helpers).
@@ -287,6 +337,6 @@ export async function resetDemo(today = todayMY()): Promise<{ members: number; c
   ].join('\n'));
 
   run("INSERT INTO app_meta (key, value) VALUES ('demo_seeded_on', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", today);
-  return { members: 5, claims, sampleFile };
+  return { members: 6, claims, sampleFile };
 }
 

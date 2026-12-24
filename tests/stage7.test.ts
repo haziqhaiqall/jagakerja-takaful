@@ -1,5 +1,4 @@
 // Stage 7: structured assessment, escalation, ticket assignment, reply templates, needs-reply count.
-// Fund health, practice Qard and the sustainability simulator.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
