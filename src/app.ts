@@ -12,6 +12,7 @@ import { claimsRouter } from './routes/claims.ts';
 import { helpRouter } from './routes/help.ts';
 import { staffRouter } from './routes/staff.ts';
 import { fundRouter } from './routes/fund.ts';
+import { passwordRouter } from './routes/password.ts';
 import { practiceMiddleware, practiceRouter } from './routes/practice.ts';
 import { ROLE_HOME, SEES_EVIDENCE } from './services/workspaces.ts';
 
@@ -135,6 +136,7 @@ export function createApp(): express.Express {
     res.send(readStoredFile(f!));
   });
 
+  app.use(passwordRouter);
   app.use(enrolRouter);
   app.use(memberRouter);
   app.use(claimsRouter);

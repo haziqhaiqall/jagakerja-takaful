@@ -16,6 +16,8 @@ export const config = {
   sessionDays: 14,
   reminderIntervalMinutes: Number(env.JK_REMINDER_MINUTES || 15),
   demoEmailDomain: 'jagakerja.demo',
+  /** No email provider is connected. JK_MAIL_PREVIEW=1 shows reset emails on a local-only preview page instead. */
+  mailPreview: env.JK_MAIL_PREVIEW === '1' && env.APP_ENV !== 'production',
 };
 
 export const isDemo = () => config.appEnv !== 'production';

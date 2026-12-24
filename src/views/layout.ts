@@ -70,7 +70,7 @@ function practiceBar(req: Request): SafeHtml {
   </div>`;
 }
 
-export const LOGO = raw(`<svg viewBox="0 0 40 44" aria-hidden="true" focusable="false"><path d="M20 3 L36 8 V21 C36 31 29 37.5 20 41 C11 37.5 4 31 4 21 V8 L14 5" fill="none" stroke="#FFDA35" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="17" r="4.2" fill="#C92332"/><circle cx="25.5" cy="21.5" r="3" fill="#C92332"/><path d="M11 32 C11 26 14 23.5 17 23.5 C19.5 23.5 21 25 21.8 26.6 C22.6 25.6 23.8 25 25.5 25 C28.3 25 30 27.4 30 31" fill="none" stroke="#C92332" stroke-width="3.2" stroke-linecap="round"/></svg>`);
+export const LOGO = raw(`<svg viewBox="0 0 40 44" aria-hidden="true" focusable="false"><path d="M20 3 L36 8 V21 C36 31 29 37.5 20 41 C11 37.5 4 31 4 21 V8 L14 5" fill="none" stroke="#FFD342" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="17" r="4.2" fill="#BC1D2C"/><circle cx="25.5" cy="21.5" r="3" fill="#BC1D2C"/><path d="M11 32 C11 26 14 23.5 17 23.5 C19.5 23.5 21 25 21.8 26.6 C22.6 25.6 23.8 25 25.5 25 C28.3 25 30 27.4 30 31" fill="none" stroke="#BC1D2C" stroke-width="3.2" stroke-linecap="round"/></svg>`);
 
 const BELL = raw(`<svg class="icon-bell" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 19.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`);
 
@@ -205,10 +205,10 @@ export function page(req: Request, o: PageOpts): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${o.title} · JagaKerja Takaful</title>
 <meta name="description" content="${o.description ?? t('home.sub')}">
-<meta name="theme-color" content="#C92332">
+<meta name="theme-color" content="#BC1D2C">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/source-sans-3-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/plus-jakarta-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v=${assetVersion('css/site.css')}">
 <noscript><style>.main-nav{display:block!important}.menu-toggle{display:none!important}</style></noscript>
 </head>

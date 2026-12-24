@@ -140,4 +140,4 @@ export function nightsBox(t: Translator, nights: number | null): SafeHtml {
 
 export const when = (iso: string | null, lang: 'en' | 'ms') => fmtDateTimeMY(iso, lang, true);
 
-export const HOSPITAL_ICON = raw(`<svg viewBox="0 0 52 52" aria-hidden="true" focusable="false"><rect x="4" y="22" width="44" height="14" rx="3" fill="none" stroke="#272226" stroke-width="3"/><path d="M4 36v8M48 36v8M4 30h44" stroke="#272226" stroke-width="3" fill="none"/><circle cx="14" cy="17" r="5" fill="#C92332"/><path d="M34 6v12M28 12h12" stroke="#C92332" stroke-width="4" stroke-linecap="round"/></svg>`);
+export const HOSPITAL_ICON = raw(`<svg viewBox="0 0 52 52" aria-hidden="true" focusable="false"><rect x="4" y="22" width="44" height="14" rx="3" fill="none" stroke="#302233" stroke-width="3"/><path d="M4 36v8M48 36v8M4 30h44" stroke="#302233" stroke-width="3" fill="none"/><circle cx="14" cy="17" r="5" fill="#BC1D2C"/><path d="M34 6v12M28 12h12" stroke="#BC1D2C" stroke-width="4" stroke-linecap="round"/></svg>`);

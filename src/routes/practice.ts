@@ -135,7 +135,7 @@ async function currentWorkspaceId(req: Request): Promise<string | null> {
 // ---------- Running a request inside the practice workspace ----------
 
 /** Pages that must always use the real database: signing in, creating an account, switching views. */
-const MAIN_ONLY = /^\/(sign-in|sign-out|staff\/sign-in|join\/account|practice\/|try-demo|lang\/|prefs\/)/;
+const MAIN_ONLY = /^\/(sign-in|sign-out|staff\/sign-in|join\/account|practice\/|try-demo|lang\/|prefs\/|forgot-password|reset-password|account\/password|dev\/mail)/;
 
 export async function practiceMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
   if (MAIN_ONLY.test(req.path)) return next();

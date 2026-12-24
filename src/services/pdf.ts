@@ -8,7 +8,7 @@ import { PLAN, rm } from '../plan.ts';
 const FONT_REG = path.join(ROOT, 'assets', 'pdf-fonts', 'source-sans-3-latin-400-normal.woff');
 const FONT_BOLD = path.join(ROOT, 'assets', 'pdf-fonts', 'source-sans-3-latin-700-normal.woff');
 
-const RED = '#C92332', INK = '#272226', MUTED = '#5E5559', YELLOW = '#FFDA35', LINE = '#E6DCCB';
+const RED = '#BC1D2C', INK = '#302233', MUTED = '#5E5559', YELLOW = '#FFD342', LINE = '#E6DCCB';
 
 // The latin subset used for PDFs has no ʿ (ayn) glyph, so PDFs use a plain apostrophe.
 const p = (s: string) => s.replace(/ʿ/g, "'");
@@ -92,7 +92,7 @@ export async function certificatePdf(c: CertificateData, t: Translator): Promise
   const { doc, done } = newDoc();
   const L = t.lang;
   // Watermark
-  doc.save().rotate(-30, { origin: [297, 420] }).font('bold').fontSize(64).fillColor('#C92332').opacity(0.07)
+  doc.save().rotate(-30, { origin: [297, 420] }).font('bold').fontSize(64).fillColor('#BC1D2C').opacity(0.07)
     .text(L === 'ms' ? 'SIJIL CONTOH' : 'SAMPLE', 60, 380, { width: 480, align: 'center' }).restore();
   brandHeader(doc, t('cert.heading'));
   simulatedBanner(doc, t('cert.sample_note'));

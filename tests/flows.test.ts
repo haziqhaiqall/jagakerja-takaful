@@ -82,7 +82,7 @@ describe('public site', () => {
   test('every public page and asset loads', async () => {
     const c = new Client();
     for (const p of ['/', '/plan', '/how-to-claim', '/help', '/help?q=wakalah', '/sign-in', '/join/eligibility', '/join/eligibility?step=2', '/staff/sign-in',
-      '/css/site.css', '/js/app.js', '/img/family-portrait.svg', '/img/stall-closing.svg', '/img/hospital-bedside.svg', '/fonts/source-sans-3-latin-400-normal.woff2']) {
+      '/css/site.css', '/js/app.js', '/img/family-portrait.svg', '/img/stall-closing.svg', '/img/hospital-bedside.svg', '/fonts/plus-jakarta-sans-latin-400-normal.woff2']) {
       const r = await c.get(p);
       assert.equal(r.status, 200, p);
     }

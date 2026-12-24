@@ -261,7 +261,7 @@ memberRouter.get('/account/certificate', requireEnrolled, (req, res) => {
     ${!member!.certificate_no ? html`<p class="lead">${t('cert.none')}</p><a class="btn btn-primary" href="/account/pay">${t('dash.pay', { amount: rm(PLAN.contributionSen) })}</a>` : html`
     <div class="notice notice-sim"><strong>${t('cert.sample')}</strong>${t('cert.sample_note')}</div>
     <article class="cert" data-watermark="${t('cert.sample').toUpperCase()}" aria-label="${t('cert.heading')}">
-      <div class="cert-head"><div><div class="brand">JagaKerja Takaful</div><h2 style="margin:4px 0 0">${t('cert.heading')}</h2></div>${raw('<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3 L36 8 V21 C36 31 29 37.5 20 41 C11 37.5 4 31 4 21 V8 L14 5" fill="none" stroke="#FFDA35" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div>
+      <div class="cert-head"><div><div class="brand">JagaKerja Takaful</div><h2 style="margin:4px 0 0">${t('cert.heading')}</h2></div>${raw('<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3 L36 8 V21 C36 31 29 37.5 20 41 C11 37.5 4 31 4 21 V8 L14 5" fill="none" stroke="#FFD342" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div>
       <dl>
         <dt>${t('cert.number')}</dt><dd>${member!.certificate_no}</dd>
         <dt>${t('cert.participant')}</dt><dd>${member!.full_name}</dd>
@@ -404,6 +404,7 @@ memberRouter.get('/account/profile', requireMemberUser, (req, res) => {
       </fieldset>` : ''}
       <div class="actions"><button class="btn btn-primary">${t('common.save')}</button></div>
     </form>
+    ${req.ctx.ws ? '' : html`<p style="margin-top:24px"><a href="/account/password">${t('pw.change.title')}</a></p>`}
   </div>`;
   res.send(page(req, { title: t('prof.title'), body, area: 'member' }));
 });

@@ -53,11 +53,11 @@
     <rect x="160" y="210" width="20" height="140" rx="6" fill="#8A7E78"/>
     <!-- legs -->
     <path d="M200 330 C240 326 300 330 340 336 L344 360 C320 372 312 400 314 440 H286 C282 404 286 382 296 366 C262 364 228 362 200 360 Z" fill="#33404D"/>
-    <path d="M280 440 H332 V456 H276 Z" fill="#272226"/>
+    <path d="M280 440 H332 V456 H276 Z" fill="#302233"/>
     <!-- torso: green delivery jacket -->
     <path d="M186 214 C206 196 266 194 290 212 C304 250 306 300 300 340 H190 C180 300 178 250 186 214 Z" fill="#2E8B57"/>
     <path d="M238 210 V336" stroke="#22704A" stroke-width="4"/>
-    <rect x="248" y="236" width="34" height="14" rx="3" fill="#FFDA35"/>
+    <rect x="248" y="236" width="34" height="14" rx="3" fill="#FFD342"/>
     <!-- head -->
     <path d="M206 158 C206 128 222 112 244 112 C268 112 282 130 282 158 C282 186 266 204 244 204 C222 204 206 186 206 158 Z" fill="#A86F4C"/>
     <path d="M204 150 C204 118 222 102 246 102 C272 102 286 120 284 148 C276 130 262 124 246 126 C228 126 214 134 204 150 Z" fill="#1E1714"/>
@@ -72,6 +72,6 @@
   </g>
 
   <!-- rider helmet on the floor -->
-  <path d="M60 456 C60 420 84 400 112 400 C142 400 162 420 162 452 V462 H60 Z" fill="#FFDA35" stroke="#272226" stroke-width="3"/>
-  <path d="M112 428 H162 V448 H112 Z" fill="#272226" opacity=".85"/>
+  <path d="M60 456 C60 420 84 400 112 400 C142 400 162 420 162 452 V462 H60 Z" fill="#FFD342" stroke="#302233" stroke-width="3"/>
+  <path d="M112 428 H162 V448 H112 Z" fill="#302233" opacity=".85"/>
 </svg>

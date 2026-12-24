@@ -172,6 +172,7 @@ export function signInPage(req: Request, o: { email?: string; errors?: Errors; s
       ${input({ name: 'password', label: t('auth.password'), type: 'password', autocomplete: 'current-password', error: errors.password, required: true })}
       <div class="actions"><button class="btn btn-primary">${t('auth.signin.btn')}</button></div>
     </form>
+    ${staff ? '' : html`<p><a href="/forgot-password">${t('pw.forgot.link')}</a></p>`}
     ${staff ? '' : html`<div class="panel signup-callout"><p><strong>${t('auth.new_here')}</strong></p>
       <a class="btn btn-secondary" href="/join/account">${t('auth.signup_link')}</a></div>
     <section class="howto" aria-labelledby="howto-in"><h2 id="howto-in">${t('auth.howto_in')}</h2>

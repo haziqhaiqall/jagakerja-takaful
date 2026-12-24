@@ -64,8 +64,8 @@
   <!-- daughter: hair back and bunches -->
   <circle cx="318" cy="388" r="34" fill="#1E1714"/>
   <circle cx="478" cy="388" r="34" fill="#1E1714"/>
-  <circle cx="330" cy="362" r="10" fill="#C92332"/>
-  <circle cx="466" cy="362" r="10" fill="#C92332"/>
+  <circle cx="330" cy="362" r="10" fill="#BC1D2C"/>
+  <circle cx="466" cy="362" r="10" fill="#BC1D2C"/>
   <path d="M326 420 C322 350 356 314 398 314 C442 314 474 350 470 420 Z" fill="#1E1714"/>
   <!-- face -->
   <ellipse cx="398" cy="430" rx="66" ry="74" fill="#C38D64"/>
