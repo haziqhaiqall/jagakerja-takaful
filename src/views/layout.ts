@@ -1,7 +1,7 @@
 import type { Request } from 'express';
 import { takeFlash } from '../auth.ts';
 import { html, raw, type SafeHtml } from '../html.ts';
-import type { Key } from '../i18n.ts';
+import { bi, type Key } from '../i18n.ts';
 import { assetVersion } from '../assets.ts';
 import { fmtDate } from '../dates.ts';
 import { GUIDE_SHORTCUTS, GUIDE_STEPS, guideClaimStatus } from '../services/guide.ts';
@@ -104,17 +104,18 @@ function header(req: Request, area: Area): SafeHtml {
   if (area === 'staff') {
     const ws = req.ctx.ws;
     const can = (p: string) => !ws || roleAllows(ws.role, 'GET', p);
+    const L = bi(req.ctx.lang);
     return html`<header class="site-header" data-header><div class="wrap bar">
-      <a class="logo" href="/staff">${LOGO}<span>JagaKerja <span class="logo-sub">${ws ? 'Practice workspace' : 'Staff workspace'}</span></span></a>
+      <a class="logo" href="/staff">${LOGO}<span>JagaKerja <span class="logo-sub">${ws ? L("Practice workspace", "Ruang latihan") : L("Staff workspace", "Ruang kerja kakitangan")}</span></span></a>
       <details class="menu-toggle"><summary class="btn btn-small btn-yellow" data-menu-button>${t('nav.menu')}</summary></details>
-      <nav class="main-nav" aria-label="Staff"><ul>
+      <nav class="main-nav" aria-label="${L("Staff", "Kakitangan")}"><ul>
         ${can('/staff') ? navLink(req, '/staff', 'nav.m.claims', /^\/staff(\/claims.*)?$/) : ''}
-        ${can('/staff/finance') ? html`<li><a href="/staff/finance" ${req.ctx.path === '/staff/finance' ? raw('aria-current="page"') : ''}>Finance</a></li>` : ''}
-        ${can('/staff/fund') ? html`<li><a href="/staff/fund" ${/^\/staff\/(fund|simulator)/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Fund health</a></li>` : ''}
-        ${can('/staff/manager') ? html`<li><a href="/staff/manager" ${req.ctx.path === '/staff/manager' ? raw('aria-current="page"') : ''}>Manager</a></li>` : ''}
-        ${can('/staff/reports') ? html`<li><a href="/staff/reports" ${/^\/staff\/reports/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Reports</a></li>` : ''}
-        ${can('/staff/support') ? html`<li><a href="/staff/support" ${/^\/staff\/support/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Support inbox</a></li>` : ''}
-        ${can('/staff/assistance') ? html`<li><a href="/staff/assistance" ${/^\/staff\/(assistance|slots)/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>Community assistance</a></li>` : ''}
+        ${can('/staff/finance') ? html`<li><a href="/staff/finance" ${req.ctx.path === '/staff/finance' ? raw('aria-current="page"') : ''}>${L("Finance", "Kewangan")}</a></li>` : ''}
+        ${can('/staff/fund') ? html`<li><a href="/staff/fund" ${/^\/staff\/(fund|simulator)/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>${L("Fund health", "Kesihatan dana")}</a></li>` : ''}
+        ${can('/staff/manager') ? html`<li><a href="/staff/manager" ${req.ctx.path === '/staff/manager' ? raw('aria-current="page"') : ''}>${L("Manager", "Pengurus")}</a></li>` : ''}
+        ${can('/staff/reports') ? html`<li><a href="/staff/reports" ${/^\/staff\/reports/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>${L("Reports", "Laporan")}</a></li>` : ''}
+        ${can('/staff/support') ? html`<li><a href="/staff/support" ${/^\/staff\/support/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>${L("Support inbox", "Peti sokongan")}</a></li>` : ''}
+        ${can('/staff/assistance') ? html`<li><a href="/staff/assistance" ${/^\/staff\/(assistance|slots)/.test(req.ctx.path) ? raw('aria-current="page"') : ''}>${L("Community assistance", "Bantuan komuniti")}</a></li>` : ''}
       </ul></nav>
       <div class="header-tools">
         ${langSwitch(req)}

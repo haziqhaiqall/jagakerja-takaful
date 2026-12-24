@@ -135,3 +135,22 @@ describe('reports', () => {
     assert.doesNotMatch(page.text, /Operator fees \(Wakalah\)/);
   });
 });
+
+describe('staff pages in Malay', () => {
+  test('every staff page renders in Bahasa Melayu after switching language', async () => {
+    const c = new Client(); await c.signIn('officer@jagakerja.demo', 'JagaStaff2026', true);
+    await c.get('/lang/ms');
+    const expect: Record<string, RegExp> = {
+      '/staff': /Senarai tuntutan/, '/staff/claims/JK-CL-KUMAR1': /Bendera risiko/, '/staff/finance': /Sumbangan diterima/,
+      '/staff/fund': /Kesihatan dana &amp; Qard/, '/staff/simulator': /Simulator kemampanan/, '/staff/manager': /Perlu perhatian/,
+      '/staff/reports': /Guna tarikh ini/, '/staff/support': /Peti sokongan/, '/staff/assistance': /Cipta slot/,
+    };
+    for (const [p, re] of Object.entries(expect)) {
+      const r = await c.get(p);
+      assert.equal(r.status, 200, p);
+      assert.match(r.text, re, p);
+    }
+    await c.get('/lang/en');
+    assert.match((await c.get('/staff')).text, /Claims queue/);
+  });
+});

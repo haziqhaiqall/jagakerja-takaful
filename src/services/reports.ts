@@ -7,15 +7,15 @@ import { DECLINE_REASONS, PLAN, rm } from '../plan.ts';
 export type ReportKind = 'contributions' | 'payouts' | 'reasons' | 'processing' | 'qard' | 'fees' | 'support' | 'audit';
 export type Report = { title: string; columns: string[]; rows: string[][] };
 
-export const REPORTS: Record<ReportKind, { title: string; about: string }> = {
-  contributions: { title: 'Contributions', about: 'Each successful contribution with its fund and fee split.' },
-  payouts: { title: 'Payouts', about: 'Simulated benefit payouts and their provider status.' },
-  reasons: { title: 'Decision reasons', about: 'Approved and declined claims with the reason shown to the member.' },
-  processing: { title: 'Processing time', about: 'Days from submission to decision.' },
-  qard: { title: 'Practice Qard', about: 'Requests, decisions, disbursements and repayments.' },
-  fees: { title: 'Operator fees (Wakalah)', about: 'Wakalah fees by month, kept apart from the participants\' fund.' },
-  support: { title: 'Support', about: 'Tickets by category, status and age. Message text is not included.' },
-  audit: { title: 'Audit history', about: 'Who did what and when. Details are not included.' },
+export const REPORTS: Record<ReportKind, { title: string; about: string; titleMs: string; aboutMs: string }> = {
+  contributions: { title: 'Contributions', about: 'Each successful contribution with its fund and fee split.', titleMs: "Sumbangan", aboutMs: "Setiap sumbangan berjaya dengan pecahan dana dan fi." },
+  payouts: { title: 'Payouts', about: 'Simulated benefit payouts and their provider status.', titleMs: "Bayaran", aboutMs: "Bayaran manfaat simulasi dan status penyedia." },
+  reasons: { title: 'Decision reasons', about: 'Approved and declined claims with the reason shown to the member.', titleMs: "Sebab keputusan", aboutMs: "Tuntutan diluluskan dan ditolak dengan sebab yang ditunjukkan kepada ahli." },
+  processing: { title: 'Processing time', about: 'Days from submission to decision.', titleMs: "Masa pemprosesan", aboutMs: "Hari dari penghantaran hingga keputusan." },
+  qard: { title: 'Practice Qard', about: 'Requests, decisions, disbursements and repayments.', titleMs: "Qard latihan", aboutMs: "Permohonan, keputusan, penyaluran dan bayaran balik." },
+  fees: { title: 'Operator fees (Wakalah)', about: 'Wakalah fees by month, kept apart from the participants\' fund.', titleMs: "Fi pengendali (Wakalah)", aboutMs: "Fi Wakalah mengikut bulan, diasingkan daripada dana peserta." },
+  support: { title: 'Support', about: 'Tickets by category, status and age. Message text is not included.', titleMs: "Sokongan", aboutMs: "Tiket mengikut kategori, status dan umur. Teks mesej tidak disertakan." },
+  audit: { title: 'Audit history', about: 'Who did what and when. Details are not included.', titleMs: "Sejarah audit", aboutMs: "Siapa melakukan apa dan bila. Butiran tidak disertakan." },
 };
 
 // Malaysia calendar date of a stored UTC timestamp, for filtering by date range.

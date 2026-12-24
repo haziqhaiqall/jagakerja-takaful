@@ -3,6 +3,8 @@
 // Amounts come from plan.ts through {placeholders} so both languages always agree.
 
 export type Lang = 'en' | 'ms';
+/** Inline English/Malay pair, for operator pages where a key per sentence would add nothing. */
+export const bi = (lang: Lang) => (en: string, ms: string): string => (lang === 'ms' ? ms : en);
 
 const D = {
   // ---- Brand and navigation ----
