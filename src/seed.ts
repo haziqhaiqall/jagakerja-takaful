@@ -68,6 +68,9 @@ async function storeDemoFile(memberId: number, buf: Buffer, name: string): Promi
 }
 
 /** The Malaysia date the demo accounts were last created, or null. */
+/** Bump when the demo accounts or claims change, so the live site refreshes them the same day. */
+export const DEMO_SET = 'v8';
+
 export function demoSeededOn(): string | null {
   return get<{ value: string }>("SELECT value FROM app_meta WHERE key = 'demo_seeded_on'")?.value ?? null;
 }
@@ -336,7 +339,7 @@ export async function resetDemo(today = todayMY()): Promise<{ members: number; c
     '',
   ].join('\n'));
 
-  run("INSERT INTO app_meta (key, value) VALUES ('demo_seeded_on', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", today);
+  run("INSERT INTO app_meta (key, value) VALUES ('demo_seeded_on', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", `${today}/${DEMO_SET}`);
   return { members: 6, claims, sampleFile };
 }
 

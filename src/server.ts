@@ -4,7 +4,7 @@ import { config, isDemo } from './config.ts';
 import { get } from './db.ts';
 import { pruneSessions } from './auth.ts';
 import { processDueReminders } from './services/notifications.ts';
-import { demoSeededOn, resetDemo } from './seed.ts';
+import { DEMO_SET, demoSeededOn, resetDemo } from './seed.ts';
 import { todayMY } from './dates.ts';
 import { restoreSavedCopy, saveNow, startSaving } from './persist.ts';
 import { deleteExpiredGuests } from './services/workspaces.ts';
@@ -18,7 +18,7 @@ const app = createApp();
 // Demo accounts are recreated once a day so their dates stay current. Accounts people create themselves are kept.
 async function refreshDemoIfStale(): Promise<void> {
   if (!isDemo()) return;
-  if (get("SELECT id FROM users WHERE email = 'officer@jagakerja.demo'") && demoSeededOn() === todayMY()) return;
+  if (get("SELECT id FROM users WHERE email = 'officer@jagakerja.demo'") && demoSeededOn() === `${todayMY()}/${DEMO_SET}`) return;
   const r = await resetDemo();
   console.log(`Demo data created for ${todayMY()} (${r.members} members, ${r.claims} claims).`);
   await saveNow();
